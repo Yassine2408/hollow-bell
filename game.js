@@ -330,7 +330,7 @@ void main(){
  vec3 mid=mix(vec3(.50,.22,.36),vec3(.10,.26,.30),uCor);
  vec3 hor=mix(vec3(.98,.58,.32),vec3(.22,.46,.46),uCor);
  vec3 c=mix(hor,mid,smoothstep(0.,.22,h)); c=mix(c,top,smoothstep(.18,.75,h));
- vec3 sd=normalize(uSun); float s=max(dot(d,sd),0.);
+ vec3 sd=normalize(vec3(-.22,.31,-1.)); float s=max(dot(d,sd),0.);
  vec2 sp=floor(d.xz/(abs(d.y)+.25)*160.);
  float st=step(.9987,fract(sin(dot(sp,vec2(12.9898,78.233)))*43758.5453));
  c=pow(c,vec3(2.2)); c+=st*smoothstep(.3,.8,h)*.9*(1.-uCor);
@@ -345,25 +345,14 @@ void main(){
   c=mix(c,pow(cc,vec3(2.2)),cov*.9);
  }
  c+=(vec3(1.,.68,.40)*pow(s,20.)*.55+vec3(1.,.92,.72)*pow(s,900.)*7.)*(1.-uCor*.85);
+ c+=vec3(1.4,.73,.29)*(1.-uCor)*(.6*pow(s,58.)+1.6*smoothstep(.9982,.9985,s));
  gl_FragColor=vec4(c,1.);
  #include <tonemapping_fragment>
  #include <encodings_fragment>
 }`
 }));
 sky.renderOrder = -10; scene.add(sky);
-// distant fog-free mountain layers for a readable horizon
-(function () {
-  const cols = [0x3a2a48, 0x2b2038, 0x1d1629];
-  for (let L = 0; L < 3; L++) {
-    const R = 330 - L * 55, n = 14 + L * 4;
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2 + L * 0.3, hgt = 70 + rr(0, 70) - L * 12;
-      const m = new T.Mesh(new T.ConeGeometry(rr(35, 70), hgt, 5), new T.MeshBasicMaterial({ color: cols[L], fog: false }));
-      m.position.set(Math.cos(a) * R, hgt / 2 - 12, Math.sin(a) * R); m.rotation.y = rr(0, 3);
-      m.renderOrder = -9; scene.add(m);
-    }
-  }
-})();
+ridges();
 const hemi = new T.HemisphereLight(0x8090c8, 0x3a3228, 0.6); scene.add(hemi);
 const sun = new T.DirectionalLight(0xffb078, 2.1); sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -373,7 +362,7 @@ scene.add(sun); scene.add(sun.target);
 const fireLight = new T.PointLight(0xff8a3c, 1.6, 26, 1.6); fireLight.position.set(0, 2, 60); scene.add(fireLight);
 const zoneLight = new T.PointLight(0xffa050, 1.2, 30, 1.6); scene.add(zoneLight);
 const hitLight = new T.PointLight(0xffd9a0, 0, 12, 1.8); scene.add(hitLight);
-const heroLight = new T.PointLight(0xffd2a8, 0.9, 14, 1.6); scene.add(heroLight);
+const heroLight = new T.PointLight(0xffd2a8, 1.28, 14, 1.6); scene.add(heroLight);
 
 /* ===== Terrain ===== */
 (function buildTerrain() {
@@ -447,7 +436,7 @@ void main(){
   vec3 deep=mix(vec3(.04,.10,.16),vec3(.02,.14,.16),uCor), shal=mix(vec3(.18,.34,.36),vec3(.14,.4,.4),uCor);
   vec3 col=mix(shal,deep,smoothstep(0.,2.5,depth));
   col=mix(col,skyc*.7,fr*.6+.1);
-  vec3 sd=normalize(uSun); float sp=pow(max(dot(R,sd),0.),180.); col+=vec3(1.,.8,.55)*sp*4.;
+  vec3 sd=normalize(vec3(-.22,.31,-1.)); float sp=pow(max(dot(R,sd),0.),180.); col+=vec3(1.,.8,.55)*sp*4.;
   float glint=step(.985,wn(vWP.xz*3.+t*.8))*.6; col+=glint*vec3(1.,.85,.7)*.5*(1.-fr*.5);
   float foam=smoothstep(.55,.0,depth)*(.6+.4*sin(vWP.x*2.+vWP.z*2.+t*2.+a*6.)); col=mix(col,vec3(.9,.92,.95),clamp(foam,0.,1.)*.3);
   col=pow(col,vec3(2.2)); gl_FragColor=vec4(col,clamp(.55+depth*.25+fr*.3+foam*.4,0.,.96));
@@ -2676,7 +2665,7 @@ function updateIntro(dt) {
   if (t > 9.4 || (t > 1 && (hit.ML || hit.KeyE || hit.Space || hit.Enter))) finishIntro();
 }
 function finishIntro() {
-  G.state = 'play'; document.querySelector('.hud').style.opacity = 1; camYaw = Math.PI; camPitch = 0.3; camPos.set(P.x, P.y + 4, P.z + 7);
+  G.state = 'play'; document.querySelector('.hud').style.opacity = 1; camYaw = Math.PI; camPitch = 0.21; camPos.set(P.x, P.y + 4, P.z + 7);
   toast('SPEAK WITH ELDER SUMI', 'Walk to the elder by the fire and press E', 4200); wantLock();
 }
 /* ===== Main loop ===== */
@@ -2737,7 +2726,7 @@ function boot() {
     if (SAVED) { clearSave(); try { sessionStorage.setItem('hb_auto', '1'); } catch (e) {} location.reload(); return; }
     startIntro();
   };
-  cont.onclick = () => { initAudio(); SFX.ui(); $('title').style.display = 'none'; hudEl.style.opacity = 1; G.state = 'play'; camYaw = Math.PI; camPitch = 0.3; camPos.set(P.x, P.y + 4, P.z + 7); wantLock(); toast('WELCOME BACK', 'Your progress was restored at the camp fire', 2800); };
+  cont.onclick = () => { initAudio(); SFX.ui(); $('title').style.display = 'none'; hudEl.style.opacity = 1; G.state = 'play'; camYaw = Math.PI; camPitch = 0.21; camPos.set(P.x, P.y + 4, P.z + 7); wantLock(); toast('WELCOME BACK', 'Your progress was restored at the camp fire', 2800); };
   $('resume').onclick = () => pauseGame(false);
   $('reset').onclick = () => { clearSave(); try { sessionStorage.setItem('hb_auto', '1'); } catch (e) {} location.reload(); };
   $('closeshrine').onclick = () => { closeShrine(); wantLock(); };

@@ -1,6 +1,13 @@
 // Isolated checks after the victory assertions, in the disposable browser profile.
 () => {
   const check=(value,label)=>{if(!value)throw Error(label)};
+  const mantle=heroRig.obj.getObjectByName('RenMantle');
+  check(mantle?.parent.name==='chest','Mantle attachment');
+  const pos=mantle.geometry.attributes.position;
+  heroRig.drape(0,0);
+  const rest=pos.getZ(pos.count-1);
+  heroRig.drape(0,1);
+  check(pos.getZ(pos.count-1)<rest-.4 && pos.array.every(Number.isFinite),'Running mantle');
   check(craft.people.length===2,'Missing residents');
   G.state='play';P.combatT=0;
   for(const p of craft.people){

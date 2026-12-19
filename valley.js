@@ -25,7 +25,8 @@ function orchard(trunks,colors){
     }
   });
   makeInst(new T.CylinderGeometry(.32,1,1,6),M(0x462832),branches,true);
-  makeInst(new T.DodecahedronGeometry(1,0),M(0xffffff,{flatShading:true}),foliage,true,tints).receiveShadow=true;
+  floweringEdges(foliage,tints);
+  makeInst(new T.DodecahedronGeometry(.88,0),M(0xffffff,{flatShading:true}),foliage,true,tints).receiveShadow=true;
 }
 function buildValley(){
   if(valley.ready)return;valley.ready=true;
@@ -157,8 +158,8 @@ function buildValley(){
   }
   for(let i=0;i<18;i++){
     const x=rr(36,67),z=rr(-9,22);
-    const m=new T.Sprite(new T.SpriteMaterial({map:SOFT,color:0x56ffec,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
-    m.scale.setScalar(.84);scene.add(m);valley.lights.push({m,x,z,h:surface(x,z)});
+    const m=new T.Sprite(new T.SpriteMaterial({map:SOFT,color:0x56ffec,transparent:true,opacity:.72,depthWrite:false,blending:T.AdditiveBlending}));
+    m.scale.set(.29,.48,1);scene.add(m);valley.lights.push({m,x,z,h:surface(x,z)});
   }
   for(let i=0;i<11;i++){
     const x=-75+i*.56;
@@ -204,4 +205,59 @@ function valleyTick(dt){
     for(const w of b.children)w.rotation.z=w.userData.side*(1.42+.49*Math.sin(t*8+i));
   });
   valley.cracks.forEach((m,i)=>m.visible=BOSS.state===2&&BOSS.e.phase>=(i%2?3:2));
+}
+
+// Three continuous mountain ranges, each with a warm haze at the valley floor.
+function ridges(){
+  for(let layer=0;layer<3;layer++){
+    const n=14+layer*4,steps=n*32,verts=[],colors=[],index=[];
+    const peaks=Array.from({length:n},()=>[rnd(),rnd(),rnd()]);
+    const foot=new T.Color([0xffaf89,0xe28885,0x846183][layer]);
+    const rock=new T.Color([0x925677,0x563c63,0x2c2545][layer]);
+    for(let i=0;i<=steps;i++){
+      const a=i*Math.PI*2/steps,u=(i%32)/32,j=Math.floor(i/32)%n;
+      const [l,w,q]=peaks[j],r=peaks[(j+1)%n][0];
+      const noise=Math.sin(a*51)*4+Math.sin(119*a)*2+Math.sin(301*a)*1.6;
+      const height=32+67*lerp(l,r,u)+noise-13*layer+Math.sin(a*9)*11;
+      for(let k=0;k<=4;k++){
+        const f=k/4,rad=313-55*layer+f*21+Math.sin(a*13+f)*9+noise*f;
+        const x=rad*Math.cos(a),z=rad*Math.sin(a);
+        verts.push(x,lerp(-40,height,f),z);
+        const c=foot.clone().lerp(rock,sstep(.26,1,f));
+        c.multiplyScalar(.88+.21*Math.sin(24*a+f*3)+w*.12);
+        if(k===4&&height>80)c.lerp(foot,.34+q*.21);
+        colors.push(c.r,c.g,c.b);
+        if(k&&i){const b=i*5+k;index.push(b-6,b-1,b,b-6,b,b-5)}
+      }
+    }
+    const g=new T.BufferGeometry();
+    g.setAttribute('position',new T.Float32BufferAttribute(verts,3));
+    g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(index);
+    const range=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,fog:false}));
+    range.renderOrder=-9;scene.add(range);
+  }
+}
+
+// Alpha-tested sprays share the crown transforms. Use a local seed for the petal cutout.
+function floweringEdges(foliage,tints){
+  const c=document.createElement('canvas');c.width=c.height=128;
+  const ctx=c.getContext('2d');let seed=113;
+  const next=()=>((seed=seed*16807%2147483647)/2147483647);
+  for(let i=0;i<170;i++){
+    const a=next()*6.28,r=Math.sqrt(next())*58;
+    ctx.fillStyle=['#fff6e9','#ffffff','#e3bdd5','#ffdccc'][i%4];
+    ctx.beginPath();ctx.ellipse(64+r*Math.cos(a),64+r*Math.sin(a),2+next()*6,2+next()*4,a,0,6.29);ctx.fill();
+  }
+  const tex=new T.CanvasTexture(c);
+  const geom=new T.PlaneGeometry(2.35,2.32).rotateX(-.54);
+  const mat=new T.MeshLambertMaterial({side:T.DoubleSide,alphaTest:.47,map:tex});
+  mat.onBeforeCompile=s=>{
+    s.uniforms.uTime={value:0};swayShaders.push(s);
+    s.vertexShader='uniform float uTime;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+      vec3 transformed=position;
+      transformed.x+=.08*sin(uTime*1.9+instanceMatrix[3].x+position.y);`);
+  };
+  const outer=makeInst(geom,mat,foliage,false,tints);
+  outer.receiveShadow=true;
+  return outer;
 }

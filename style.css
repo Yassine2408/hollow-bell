@@ -49,3 +49,23 @@
 #tr{background:linear-gradient(90deg,transparent,#110a208f);padding:6px 10px 7px 20px;border-right:2px solid #e3aa62}
 #tl .lbl{color:#fff3db}
 #toast{pointer-events:none}
+
+/* Keycaps stay legible over bright paving and combat effects. */
+#abil{gap:6px}
+#abil .ab{
+  height:46px;gap:3px;border-radius:5px 5px 2px 2px;
+  background:linear-gradient(180deg,#201b2bf0,#0d0b17e6);
+  box-shadow:inset 0 1px #ffddab42,0 3px 6px #08071645
+}
+#abil .ab.ready{background:linear-gradient(#1c4248eb,#10232eed)}
+#abil .ab span{
+  font:600 10px/14px system-ui;letter-spacing:.06em;text-transform:uppercase;
+  border:1px solid #ffd88966;border-radius:3px;min-width:15px;padding:0 4px
+}
+#abil .ab.lock{opacity:.72}
+#tl{background:linear-gradient(100deg,#100c20bb,transparent);padding:5px 12px 5px 9px}
+#tl .lbl{font:600 11px/16px system-ui;letter-spacing:.17em}
+#tl #lvl{color:#ffdb98}
+#tl .bar>i{box-shadow:inset 0 1px #ffffff57}
+#tl #kibar{width:93%}
+#tl #furybar{width:86%}

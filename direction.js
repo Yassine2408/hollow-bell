@@ -63,6 +63,12 @@ function dress(r,boss){
     if(m){const mat=toonMat(boss?0x4c344b:0x25233a,0xeaa760,.23,{skinning:true});m.material=mat;r.mats.push(mat)}
   }
   const hair=boss?0xe2d4bc:0x30293d;
+  const silk=boss?M(red):lacquer(0xeb2436);
+  const trim=boss?M(gold):lacquer(0xffbc55);
+  if(!boss){
+    hairKnot(head);
+    r.drape=mantle(chest);
+  }else{
   oval(head,hair,0,.81,-.06,.625,.42,.61);
   oval(head,hair,0,.52,-.24,.586,.55,.41);
   for(let i=0;i<13;i++){
@@ -70,20 +76,16 @@ function dress(r,boss){
     const lock=part(head,new T.ConeGeometry(.21,.56+(i%3)*.06,5),boss?hair:[0x3e344d,0x262338,0x342d42][i%3],.49*Math.sin(a),.56+.31*Math.cos(a),.5*Math.cos(a));
     lock.rotation.set(.2*Math.cos(a),a,Math.PI+.34);
   }
-  if(!boss){
-    oval(head,hair,0,1.21,-.28,.245,.25,.24);
-    part(head,new T.CylinderGeometry(.18,.18,.09,12),red,0,1.08,-.27);
-  }else{
     part(head,new T.CylinderGeometry(.24,1,.34,16),0x33223b,0,1.17,0);
     part(head,new T.CylinderGeometry(1,1,.04,16),gold,0,1,0);
     part(head,new T.CylinderGeometry(.14,.21,.22,8),gold,0,1.4,0);
   }
-  const collar=part(chest,new T.TorusGeometry(.41,.145,6,16),red,0,.24,0);
+  const collar=part(chest,new T.TorusGeometry(.41,.145,6,16),silk,0,.24,0);
   collar.rotation.x=1.52;
   const sash=part(chest,new T.CylinderGeometry(.36,.36,.13,12),red,0,-.15,0);
   sash.scale.z=.82;
   for(const side of [-1,1])for(let i=0;i<3;i++){
-    const o=part(chest,new T.BoxGeometry(.29,.115,.52),i===2?gold:ink,side*(.42+.04*i),.16-i*.095,0);
+    const o=part(chest,new T.BoxGeometry(.29,.115,.52),i===2?trim:ink,side*(.42+.04*i),.16-i*.095,0);
     o.rotation.z=-side*.27;o.scale.y=i===2?.36:1;
   }
   const badges=[];
@@ -94,12 +96,12 @@ function dress(r,boss){
   const chain=[];
   let joint=chest;
   for(let i=0;i<9;i++){
-    const n=new T.Group();joint.add(n);n.position.set(i?0:.22,i?0:.23,i?-.17:-.45);
-    part(n,new T.BoxGeometry(.23-i*.009,.039,.185),i===7?gold:red,0,0,-.085);
+    const n=new T.Group();joint.add(n);n.position.set(i?0:.38,i?0:.23,i?-.17:-.57);
+    part(n,new T.BoxGeometry(.23-i*.009,.039,.185),i===7?trim:silk,0,0,-.085);
     chain.push(n);joint=n;
   }
-  const sheath=part(chest,new T.CylinderGeometry(.053,.067,1.65,7),ink,.42,-.23,-.55);
-  sheath.rotation.x=1.23;
+  const sheath=part(chest,new T.CylinderGeometry(.053,.067,1.65,7),ink,.53,-.23,-.55);
+  sheath.rotation.x=1.23;sheath.rotation.z=.16;
   part(sheath,new T.CylinderGeometry(.075,.075,.09,8),gold,0,.77,0);
   if(r.blade){
     const w=r.blade;
@@ -131,9 +133,10 @@ function animateSuit(r,phase){
   const {chain,badges,spirits,sash}=r.costume,t=G.time;
   const power=phase?phase>1:P.state==='ult'||P.mv==='gale'&&P.state==='attack';
   const speed=phase ? .5 : Math.min(1,Math.hypot(P.vx,P.vz)/6);
+  r.drape?.(t,speed);
   chain.forEach((n,i)=>{
     n.rotation.x=i===0?-.98+.83*speed:.065+.085*Math.sin(t*6-i*.75);
-    n.rotation.y=i===0?-.44:.1*Math.cos(t*4-i*.64);
+    n.rotation.y=i===0?-.74:.1*Math.cos(t*4-i*.64);
   });
   badges.forEach((m,i)=>m.visible=power||i<ST.shards+Number(ST.chest));
   if(r.edge)r.edge.visible=power||ST.shards>0;
