@@ -1137,6 +1137,8 @@ const MOVES = {
   exec: { dur: 0.9, hit: 0.4, cancel: 0.9, dmg: 9999, reach: 3.2, arc: 2.4, kb: 8, poise: 999, lunge: 1.0, sfx: 'finish', fury: 20, launch: true, shake: 0.1,
     kf: [[0, {}], [0.2, { py: -0.3, sy: -1.0, hy: -0.5, sx: 0.35, aR: 0.0, eR: 2.4, aL: 1.0, eL: 1.8, lL: 0.8, kL: 1.1, lR: -0.5, kR: 1.0 }], [0.4, { py: 0.1, sy: 1.1, hy: 0.7, sx: -0.1, aR: 2.6, eR: 0.1, aL: 0.4, eL: 2.2, lL: 0.3, kL: 0.1, lR: -0.2 }, 1], [0.6, { py: 0.1, sy: 1.0, hy: 0.6, aR: 2.5, eR: 0.15 }], [0.9, {}]] }
 };
+MOVES.step={...MOVES.l4,launch:false,label:'Shadow Step',dur:.43,hit:.2,cancel:.23,dmg:16,poise:17,kb:2,reach:2.45,arc:1.98,lunge:6,ki:15,cd:3};
+MOVES.spin={...MOVES.l2,label:'Moonfall',dur:.69,hit:.25,cancel:.48,dmg:21,poise:24,kb:6,arc:Math.PI*2,reach:4.5,lunge:0,ki:25,cd:6,shake:.04};
 const COMBO = ['l1', 'l2', 'l3', 'l4'];
 const POSE_HURT = [[0, {}], [0.07, { sx: -0.45, nx: -0.35, aL: 0.1, aR: 0.1, eL: 0.6, eR: 0.6, py: -0.1, lL: 0.2, lR: -0.2 }, 1], [0.3, { sx: -0.25, nx: -0.2, py: -0.06 }], [0.42, {}]];
 const POSE_STAGGER = [[0, {}], [0.1, { sx: -0.5, nx: -0.4, aL: 0.2, aR: 0.2, eL: 0.8, eR: 0.8, py: -0.28, lL: 0.4, kL: 0.8, lR: -0.2, kR: 0.8 }, 1], [0.5, { sx: 0.5, nx: 0.4, py: -0.32, aL: -0.2, aR: -0.2, eL: 0.4, eR: 0.4, lL: 0.7, kL: 1.2, lR: 0.2, kR: 1.2 }], [1.1, { sx: 0.55, nx: 0.45, py: -0.34, kL: 1.3, kR: 1.3, lL: 0.7, lR: 0.3 }], [1.3, {}]];
@@ -1189,7 +1191,7 @@ function skinOutlineMat(th) {
 /* which clip + strike point each ATK pose / player move uses; strike = hand speed peak found by analyseClips */
 const ATK_CLIP = { swipe: '1H_Melee_Attack_Slice_Horizontal', thrust: '1H_Melee_Attack_Stab', over: '2H_Melee_Attack_Chop', cast: 'Spellcast_Shoot', stomp: '1H_Melee_Attack_Jump_Chop', crouch: 'Jump_Full_Short' };
 const FIXED_STRIKE = { Spellcast_Shoot: 0.45, Jump_Full_Short: 0.55, Spellcast_Raise: 0.5, Spellcast_Summon: 0.5 };
-const HERO_CLIP = { l1: '1H_Melee_Attack_Slice_Horizontal', l2: '1H_Melee_Attack_Slice_Diagonal', l3: '1H_Melee_Attack_Chop', l4: '1H_Melee_Attack_Stab', heavy: '2H_Melee_Attack_Chop', gale: '2H_Melee_Attack_Slice', counter: 'Block_Attack', exec: '1H_Melee_Attack_Jump_Chop' };
+const HERO_CLIP = { step:'1H_Melee_Attack_Stab', spin:'2H_Melee_Attack_Spinning', l1: '1H_Melee_Attack_Slice_Horizontal', l2: '1H_Melee_Attack_Slice_Diagonal', l3: '1H_Melee_Attack_Chop', l4: '1H_Melee_Attack_Stab', heavy: '2H_Melee_Attack_Chop', gale: '2H_Melee_Attack_Slice', counter: 'Block_Attack', exec: '1H_Melee_Attack_Jump_Chop' };
 function analyseClips() {
   const def = MODELS.defs.knight, sc = T.SkeletonUtils.clone(def.scene), mx = new T.AnimationMixer(sc);
   const hr = sc.getObjectByName('handslotr'), hl = sc.getObjectByName('handslotl'), hips = sc.getObjectByName('hips'), v = new T.Vector3(), w = new T.Vector3();
@@ -1454,7 +1456,7 @@ function playerHit(dmg, fx, fz, o) {
   o = o || {};
   if (P.dead || P.state === 'ult' || P.state === 'exec') return 'miss';
   if (P.iT > 0) {
-    if (TIPS.pd <= 0) { TIPS.pd = 1.4; G.slowT = 0.75; G.timeScale = 0.3; P.ki = Math.min(P.maxKi, P.ki + 30); addFury(15); toast('PERFECT DODGE', '', 900); SFX.parry(); ringFx(P.x, P.y + 0.5, P.z, 3, 0.5, 0x52d6c8); }
+    if (TIPS.pd <= 0) { TIPS.pd = 1.4; moon.charge=3; G.slowT = 0.75; G.timeScale = 0.3; P.ki = Math.min(P.maxKi, P.ki + 30); addFury(15); toast('PERFECT DODGE', '', 900); SFX.parry(); ringFx(P.x, P.y + 0.5, P.z, 3, 0.5, 0x52d6c8); }
     return 'dodged';
   }
   if (P.mercy > 0) return 'miss';
@@ -1463,7 +1465,7 @@ function playerHit(dmg, fx, fz, o) {
     const kb = o.kb || 3, dx = P.x - fx, dz = P.z - fz, d = Math.hypot(dx, dz) || 1;
     if (P.blockT < 0.2 && !o.noparry) {
       if (heroRig.shieldHit) heroRig.shieldHit(true);
-      P.counterT = 1.1; addFury(20); G.hitstop = 0.11; flashScreen(0.25); SFX.parry(); addShake(0.04);
+      moon.charge=3; P.counterT = 1.1; addFury(20); G.hitstop = 0.11; flashScreen(0.25); SFX.parry(); addShake(0.04);
       sparks(P.x + Math.sin(P.yaw) * 0.8, P.y + 1.3, P.z + Math.cos(P.yaw) * 0.8, 26, 1, 0.85, 0.4, 7);
       ringFx(P.x, P.y + 1.2, P.z, 2.6, 0.35, 0xffd890); toast('PARRY', 'Strike now for a counter', 900);
       if (o.src) { o.src.stun(1.3, 'stagger'); o.src.poise = o.src.maxPoise * 0.3; }
@@ -1513,13 +1515,14 @@ function startMove(key) {
   if (key === 'gale') SFX.gale();
 }
 function applyMoveHit(key) {
-  const mv = MOVES[key]; let any = false;
+  const mv = key==='spin'&&moon.boost ? {...MOVES.spin,dmg:39,poise:46,kb:10} : MOVES[key]; let any = false;
   const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
   for (const e of ENEMIES) {
     if (e.dead || !e.active || e.spawnT > 0) continue;
     const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz);
     if (d > mv.reach + e.rad) continue;
     if (d > 0.6 && Math.abs(angDiff(P.yaw, Math.atan2(dx, dz))) > mv.arc * 0.5) continue;
+    if ((key==='step'||key==='spin')&&COL.b.some(b=>blocksStrike(b,dx,dz)))continue;
     if (key === 'exec' && e !== P.execTarget) continue;
     hitEnemy(e, mv, key, dx / (d || 1), dz / (d || 1)); any = true;
   }
@@ -1527,7 +1530,8 @@ function applyMoveHit(key) {
     for (let i = 0; i < 40; i++) { const a = P.yaw + rand(-0.5, 0.5), s = rand(8, 20); emit(P.x + fx, P.y + rand(0.6, 1.6), P.z + fz, Math.sin(a) * s, rand(-0.5, 1), Math.cos(a) * s, rand(0.25, 0.5), rand(0.3, 0.7), 0.6, 1, 0.95, 0, 0.8); }
     ringFx(P.x + fx * 2.2, P.y, P.z + fz * 2.2, 3.2, 0.4, 0x8ff2e8); addShake(0.05);
   }
-  if (!any && !mv.wave) { /* whiff */ }
+  if(key==='step'&&any)moon.charge=3;
+  if(key==='spin')moonImpact(any);
   P.hitDone = true;
 }
 function hitEnemy(e, mv, key, nx, nz) {
@@ -1599,6 +1603,7 @@ function heroDrive(dt) {
 }
 
 function playerUpdate(dt) {
+  moonTick(dt);
   const p = P;
   p.mercy = Math.max(0, p.mercy - dt); p.iT = Math.max(0, p.iT - dt); p.dodgeCd = Math.max(0, p.dodgeCd - dt);
   p.counterT = Math.max(0, p.counterT - dt); p.combatT = Math.max(0, p.combatT - dt); p.comboT = Math.max(0, p.comboT - dt); p.bufT = Math.max(0, p.bufT - dt);
@@ -1611,6 +1616,7 @@ function playerUpdate(dt) {
   const canAct = G.state === 'play' && !p.dead;
   if (canAct) {
     if (hit.ML) { p.buf = 'l'; p.bufT = 0.4; } if (hit.MR) { p.buf = 'h'; p.bufT = 0.4; }
+    if(hit.KeyF||hit.KeyX){p.buf=hit.KeyF?'step':'spin';p.bufT=.24}
     const strikeDone = p.state === 'attack' && p.t >= MOVES[p.mv].hit;
     const cancelOk = p.state === 'attack' && p.t >= MOVES[p.mv].cancel;
     const free = p.state === 'free' || p.state === 'block';
@@ -1619,6 +1625,8 @@ function playerUpdate(dt) {
       let dx = ix, dz = iz; if (!moving) { dx = -Math.sin(p.yaw); dz = -Math.cos(p.yaw); }
       p.dodgeDir = [dx, dz]; p.dodgeBack = !moving; if (moving) p.yaw = Math.atan2(dx, dz);
       SFX.dodge(); dust(p.x, p.z, 6, 2);
+    } else if ((p.buf==='step'||p.buf==='spin')&&(free||cancelOk)) {
+      const technique=p.buf;p.buf=null;castMoon(technique);
     } else if (hit.KeyQ && ST.unlockQ && p.ki >= MOVES.gale.ki && (free || cancelOk)) { startMove('gale'); }
     else if (hit.KeyR && ST.unlockR && p.fury >= 100 && (free || cancelOk)) { startUlt(); }
     else if (p.buf && (free || cancelOk)) {
@@ -1640,9 +1648,13 @@ function playerUpdate(dt) {
     if (p.state === 'block') { const t = G.lockTarget || nearestEnemy(p.x, p.z, 12); if (t) p.yaw = dampAng(p.yaw, Math.atan2(t.x - p.x, t.z - p.z), 12, dt); }
   } else if (p.state === 'attack') {
     const mv = MOVES[p.mv]; p.t += dt;
-    if (p.t < mv.hit) { tvx = Math.sin(p.yaw) * p.lungeV; tvz = Math.cos(p.yaw) * p.lungeV; accel = 80; }
+    if(p.mv==='step'){
+      const travel=Math.min(dt,Math.max(0,mv.hit-(p.t-dt)));
+      if(travel>0)shadowTravel(p,travel);
+      accel=100;
+    }else if (p.t < mv.hit) { tvx = Math.sin(p.yaw) * p.lungeV; tvz = Math.cos(p.yaw) * p.lungeV; accel = 80; }
     if (!p.hitDone && p.t >= mv.hit) applyMoveHit(p.mv);
-    if (p.t >= mv.dur) { p.comboT = 0.55; p.state = 'free'; if (p.mv === 'heavy' || p.mv === 'gale' || p.mv === 'counter' || p.mv === 'exec') p.comboT = 0; p.mv = null; }
+    if (p.t >= mv.dur) { p.comboT = 0.55; p.state = 'free'; if (p.mv === 'heavy' || p.mv === 'gale' || p.mv === 'counter' || p.mv === 'exec'||p.mv==='step'||p.mv==='spin') p.comboT = 0; p.mv = null; }
   } else if (p.state === 'dodge') {
     p.t += dt; const u = p.t / 0.46, sp = 12.5 * (1 - u * 0.75);
     tvx = p.dodgeDir[0] * sp; tvz = p.dodgeDir[1] * sp; accel = 120;
@@ -2164,7 +2176,7 @@ function updateTrails(dt) {
   if (P.state === 'attack' && P.mv) { const mv = MOVES[P.mv]; if (P.t > mv.hit - 0.14 && P.t < mv.hit + 0.2) (heroRig.isModel ? ['hR'] : (MOVE_TR[P.mv] || [])).forEach(k => on[k] = 1); }
   if (P.state === 'ult' && P.t > 0.4 && P.t < 2.1) { on.hR = 1; if (!heroRig.isModel) on.hL = 1; }
   const heavy = P.mv === 'heavy' || P.mv === 'counter' || P.state === 'ult';
-  for (const k in TR) { TR[k].color.setHex(P.mv==='gale' ? 0x56ffdf : P.state==='ult' ? 0xff6236 : heavy ? 0xffb050 : P.counterT > 0 ? 0xffe8b0 : 0xe8f0ff); TR[k].update(dt, !!on[k], heavy ? 0.16 : 0.1, heavy ? 0.28 : 0.2); }
+  for (const k in TR) { TR[k].color.setHex(P.mv==='spin'&&moon.boost ? 0xffb54d : P.mv==='step'||P.mv==='spin'?0x5ddeff:P.mv==='gale' ? 0x56ffdf : P.state==='ult' ? 0xff6236 : heavy ? 0xffb050 : P.counterT > 0 ? 0xffe8b0 : 0xe8f0ff); TR[k].update(dt, !!on[k], heavy ? 0.16 : 0.1, heavy ? 0.28 : 0.2); }
 }
 
 /* ---- damage numbers ---- */
@@ -2447,6 +2459,7 @@ function showEnd(win) {
   if (win) { clearSave(); }
 }
 function respawn() {
+  resetMoon();
   $('end').style.display = 'none'; clearCombatObjects();
   if (BOSS.state === 2 || BOSS.state === 1) { for (const e of ENEMIES.slice()) if (e.isBoss || e.minion) e.remove(); BOSS.state = 0; BOSS.e = null; G.arena = null; setFog(false); G.barTarget = null; }
   for (const c of ENC) if (!ST.cleared[c.id] && c.on) { c.list.forEach(e => e.remove()); c.list = []; c.on = false; c.spawned = false; if (c.shard && false) 0; }
@@ -2620,6 +2633,7 @@ function updateHud(dt) {
   const A = (id, cls, cd) => { const el = $(id); el.classList.toggle('lock', cls === 'lock'); el.classList.toggle('ready', cls === 'ready'); el.lastChild.style.height = (cd * 100) + '%'; };
   A('ab-dodge', P.dodgeCd <= 0 ? 'ready' : '', clamp(P.dodgeCd / 0.55, 0, 1));
   A('ab-block', P.state === 'block' ? 'ready' : '', 0);
+  moonHud(A);
   A('ab-q', !ST.unlockQ ? 'lock' : P.ki >= 35 ? 'ready' : '', 0);
   A('ab-r', !ST.unlockR ? 'lock' : P.fury >= 100 ? 'ready' : '', 0);
   const cn = $('combo'); if (P.hits > 1) { cn.style.opacity = 1; if (setHud('cn', P.hits)) $('cn').textContent = P.hits; } else cn.style.opacity = 0;

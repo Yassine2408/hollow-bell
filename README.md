@@ -49,3 +49,11 @@ Follow amber lamps west to the training hall and turquoise lamps east to the wil
 Run `python tests/environment.py` from the project root with Playwright and Chromium installed. Use the same optional `BROWSER_BIN` and `THREE_JS` overrides as the campaign test. Captures go to `views/` or the directory in `VIEW_DIR`. Pass view names for a smaller run, for example `python tests/environment.py fork path north`.
 
 The script positions the camera at ten landmarks and captures the rendered canvas without the HTML HUD. It reports draw calls and triangles for each view and checks WebGL errors. These are still-frame comparisons. Use `tests/campaign.py` for actual progression, gate state, combat and interaction coverage.
+
+## Ren's crescent techniques
+
+Both skills are available immediately. Shadow Step (F, 15 Ki, 3 seconds) lunges up to six units and stabs. Use Tab to pick a target. The dash respects solid obstacles and does not grant invincibility.
+
+Moonfall (X, 25 Ki, 6 seconds) cuts in a full circle. A successful Shadow Step, perfect dodge or parry gives a three-second gold charge. Start Moonfall during the charge for increased damage and stagger. Hitting at least one enemy with a charged sweep immediately refreshes Shadow Step and restores 15 Ki once, regardless of the number of enemies struck.
+
+The campaign test runs the isolated combat checks in `tests/moon.js` after the scenery checks.

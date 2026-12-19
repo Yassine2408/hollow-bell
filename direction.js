@@ -66,7 +66,7 @@ function dress(r,boss){
   const silk=boss?M(red):lacquer(0xeb2436);
   const trim=boss?M(gold):lacquer(0xffbc55);
   if(!boss){
-    hairKnot(head);
+    hairKnot(head);moonArmor(r,head,chest,trim);
     r.drape=mantle(chest);
   }else{
   oval(head,hair,0,.81,-.06,.625,.42,.61);
@@ -84,7 +84,7 @@ function dress(r,boss){
   collar.rotation.x=1.52;
   const sash=part(chest,new T.CylinderGeometry(.36,.36,.13,12),red,0,-.15,0);
   sash.scale.z=.82;
-  for(const side of [-1,1])for(let i=0;i<3;i++){
+  if(boss)for(const side of [-1,1])for(let i=0;i<3;i++){
     const o=part(chest,new T.BoxGeometry(.29,.115,.52),i===2?trim:ink,side*(.42+.04*i),.16-i*.095,0);
     o.rotation.z=-side*.27;o.scale.y=i===2?.36:1;
   }
@@ -110,7 +110,7 @@ function dress(r,boss){
     part(w,new T.CylinderGeometry(.05,.05,.71,7),ink,0,-.005,0);
     part(w,new T.CylinderGeometry(.17,.17,.048,12),gold,0,.34,0);
     for(let i=0;i<6;i++)part(w,new T.CylinderGeometry(.053,.053,.045,7),red,0,-.28+i*.105,0);
-    r.edge=part(w,new T.BoxGeometry(.018,1.52,.018),gem,.038,1.11,.025);
+    r.edge=boss?part(w,new T.BoxGeometry(.018,1.52,.018),gem,.038,1.11,.025):moonBlade(w,r.moonLight);
   }
   const spirits=[];
   if(boss){
@@ -139,7 +139,11 @@ function animateSuit(r,phase){
     n.rotation.y=i===0?-.74:.1*Math.cos(t*4-i*.64);
   });
   badges.forEach((m,i)=>m.visible=power||i<ST.shards+Number(ST.chest));
-  if(r.edge)r.edge.visible=power||ST.shards>0;
+  if(r.moonLight){
+    const lit=moon.charge>0||(P.mv==='spin'&&moon.boost);
+    r.moonLight.color.setHex(lit?0xffb53d:0x6feaff).multiplyScalar(lit||power?2.4:1);
+  }
+  if(r.edge)r.edge.visible=!!r.moonLight||power||ST.shards>0;
   if(phase){
     sash.material=M(power?0x008c83:0x502548);r.halo.visible=power;
     for(const {pivot,elbow,side} of spirits){

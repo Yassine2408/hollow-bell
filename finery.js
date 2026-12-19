@@ -2,7 +2,7 @@
 // Bone attachments use the same local coordinates as the knight's collar.
 function lacquer(color,glint=.3){
   const m=new T.MeshPhongMaterial({color,emissive:color,emissiveIntensity:.46,
-    specular:0x564358,shininess:22});
+    specular:0x30344c,shininess:22});
   m.onBeforeCompile=s=>{
     s.uniforms.edgeLight={value:glint};
     s.fragmentShader='uniform float edgeLight;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>',`
@@ -14,7 +14,7 @@ function lacquer(color,glint=.3){
   return m;
 }
 function hairKnot(head){
-  const dark= lacquer(0x25203e),ink=lacquer(0x383450),shine=lacquer(0x49415d);
+  const dark= lacquer(0x25203e),ink=lacquer(0x2b3658),shine=lacquer(0x687da0);
   const gilt=lacquer(0xfcb351),cord=lacquer(0xc92130);
   function tuft(x,y,z,w,h,d,angle,mat){
     const g=new T.SphereGeometry(1,10,8),p=g.attributes.position;
@@ -29,7 +29,7 @@ function hairKnot(head){
   tuft(-.1,.67,-.09,.72,.59,.72,0,dark);
   for(let i=0;i<18;i++){
     const a=i*Math.PI/9,b=Math.cos(a);
-    const o=tuft(.48*Math.sin(a),.66+.18*b,.5*b-.06,.185,.45+.06*Math.cos(i*4),.17,
+    const o=tuft(.48*Math.sin(a),.68+.24*b,.5*b-.06,.185,.395+.055*Math.cos(i*4)-.08*b,.17,
       .28+.2*Math.sin(a),[dark,ink,ink,shine][i%4]);
     o.rotation.order='YXZ';o.rotation.y=a;o.rotation.x=-.26;
   }
@@ -59,11 +59,12 @@ function mantle(chest){
   ctx.strokeStyle='#ffc96d';ctx.lineWidth=6;ctx.strokeRect(4,4,248,248);
   ctx.lineWidth=2;ctx.strokeRect(12,12,232,232);
   ctx.translate(128,94);ctx.lineWidth=5;
-  ctx.beginPath();ctx.arc(0,0,52,0,Math.PI*2);ctx.stroke();
-  ctx.fillStyle='#ffe7a5';
-  for(let i=0;i<5;i++){
-    ctx.beginPath();ctx.moveTo(0,-7);ctx.quadraticCurveTo(-27,-28,0,-45);
-    ctx.quadraticCurveTo(27,-28,0,-7);ctx.fill();ctx.rotate(Math.PI*.4);
+  ctx.fillStyle='#a7f5ff';
+  ctx.beginPath();ctx.arc(0,0,56,.74,5.54);ctx.arc(17,0,44,5.27,1.01,true);ctx.fill();
+  ctx.fillStyle='#ffcb67';
+  for(let i=0;i<4;i++){
+    ctx.beginPath();ctx.moveTo(17,0);ctx.lineTo(25,-8);ctx.lineTo(17,-36);
+    ctx.lineTo(9,-8);ctx.fill();ctx.translate(17,0);ctx.rotate(Math.PI/2);ctx.translate(-17,0);
   }
   const tex=new T.CanvasTexture(c);tex.encoding=T.sRGBEncoding;
   const mat=new T.MeshLambertMaterial({map:tex,emissiveMap:tex,emissive:0xaaaaaa,side:T.DoubleSide});
@@ -76,9 +77,55 @@ function mantle(chest){
       const u=1-uv.getX(i)*2,v=1-uv.getY(i),wave=Math.sin(t*4-v*5+u*2);
       const billow=(.1+.6*speed)*v*v;
       p.setXYZ(i,u*(.46+.145*v)+.08*wave*v*v,
-        .23-v*(.93-.12*Math.abs(u)-billow*.48)+.05*v*wave,
+        .23-v*(.91-.14*Math.abs(u)+.13*Math.sin(u*3)-billow*.48)+.05*v*wave,
         -.54+.19*u*u-.10*v-billow-.046*Math.cos(u*12+v*2+t*2));
     }
     p.needsUpdate=true;geo.computeVertexNormals();
   };
+}
+
+// The crescent and the sword edge share one charge indicator.
+function moonArmor(r,head,chest,trim){
+  const steel=lacquer(0x184060,.17),ink=lacquer(0x161731,.1);
+  const light=new T.MeshBasicMaterial({color:0x69e7ff});
+  r.moonLight=light;
+  const mask=mesh(new T.SphereGeometry(1,20,10),ink,0,.17,.09,head);
+  mask.scale.set(.533,.22,.522);
+  for(const s of [-1,1]){
+    const seam=mesh(new T.BoxGeometry(.24,.022,.03),trim,s*.119,.2,.595,head);
+    seam.rotation.set(0,s*.26,s*.36,'YXZ');
+    const ear=mesh(new T.OctahedronGeometry(.073),light,s*.553,.244,.09,head);
+    ear.scale.y=1.6;
+    for(let i=0;i<3;i++){
+      const plate=mesh(new T.SphereGeometry(1,8,5),i===1?ink:steel,s*(.47+i*.053),.178-i*.108,0,chest);
+      plate.scale.set(.266,.102,.33);plate.rotation.z=-s*.33;
+      mesh(new T.OctahedronGeometry(.044),trim,s*(.48+i*.054),.18-i*.107,-.32,chest);
+    }
+    const lapel=mesh(new T.BoxGeometry(.121,.68,.075),steel,s*.145,-.075,.339,chest);
+    lapel.rotation.z=-s*.54;
+    const line=mesh(new T.BoxGeometry(.023,.68,.08),trim,s*.093,-.075,.346,chest);
+    line.rotation.z=-s*.54;
+  }
+  const brooch=mesh(new T.OctahedronGeometry(.13),light,0,-.15,.41,chest);
+  brooch.scale.x=.7;
+  // Layered feathers on the guard shoulder.
+  for(let i=0;i<4;i++){
+    const feather=mesh(new T.ConeGeometry(.107,.62-i*.054,5),i%2?steel:ink,-.673,.2,-.29+i*.138,chest);
+    feather.rotation.set(-.54,0,1.07+i*.14);
+    mesh(new T.ConeGeometry(.039,.19,5),i===0?light:trim,0,.22,0,feather);
+  }
+  const crescent=mesh(new T.TorusGeometry(.132,.024,6,24,4.82),light,0,.73,.592,head);
+  crescent.rotation.z=-.84;
+  mesh(new T.OctahedronGeometry(.036),trim,.05,.73,.601,head);
+}
+function moonBlade(w,light){
+  const path=new T.Shape();
+  path.moveTo(-.055,.37);path.lineTo(.061,.37);
+  path.quadraticCurveTo(.055,1.52,.205,2.02);
+  path.lineTo(.067,1.89);path.quadraticCurveTo(-.065,1.37,-.055,.37);
+  w.geometry=new T.ExtrudeGeometry(path,{depth:.035,bevelThickness:.009,bevelSize:.012,bevelSegments:1});
+  w.material=lacquer(0x80a7ce,.42);
+  const curve=new T.QuadraticBezierCurve3(new T.Vector3(.064,.38,.018),
+    new T.Vector3(.055,1.52,.018),new T.Vector3(.205,2.02,.018));
+  return mesh(new T.TubeGeometry(curve,18,.016,5,false),light,0,0,0,w,false);
 }

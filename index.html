@@ -100,6 +100,8 @@ canvas#gl{display:block;width:100%;height:100%;outline:none}
     <div id="abil">
       <div class="ab" id="ab-dodge"><span>Shift</span><b>Dodge</b><em></em></div>
       <div class="ab" id="ab-block"><span>Space</span><b>Guard</b><em></em></div>
+      <div class="ab" id="ab-step"><span>F</span><b>Shadow Step</b><em></em></div>
+      <div class="ab" id="ab-spin"><span>X</span><b>Moonfall</b><em></em></div>
       <div class="ab lock" id="ab-q"><span>Q</span><b>Gale Cut</b><em></em></div>
       <div class="ab lock" id="ab-r"><span>R</span><b>Hundred Cuts</b><em></em></div>
     </div>
@@ -119,6 +121,8 @@ canvas#gl{display:block;width:100%;height:100%;outline:none}
       <b>W A S D</b><span>Move</span><b>Mouse / Arrow keys</b><span>Camera</span>
       <b>Left click</b><span>Light combo (4 hits)</span><b>Right click</b><span>Heavy strike, breaks guards</span>
       <b>Shift</b><span>Dodge. A late dodge slows time</span><b>Space (hold)</b><span>Guard. Tap just before a hit to parry</span>
+      <b>F</b><span>Shadow Step · Dash and strike (15 Ki)</span>
+      <b>X</b><span>Moonfall · Sweep around you (25 Ki). Hit with F, parry or perfect dodge first. Land a gold sweep within 3s to refresh F and recover 15 Ki.</span>
       <b>Q / R</b><span>Gale Cut / Hundred Cuts (unlock in story)</span><b>E</b><span>Interact, talk, spend embers</span>
       <b>Tab</b><span>Lock on nearest enemy</span><b>Esc</b><span>Pause</span>
     </div>
@@ -129,6 +133,7 @@ canvas#gl{display:block;width:100%;height:100%;outline:none}
 
   <div class="panel" id="pause"><div class="card">
     <h2>PAUSED</h2><p>Progress saves automatically at the camp fire and after each shard.</p>
+    <p><b>F · Shadow Step</b> costs 15 Ki. <b>X · Moonfall</b> costs 25 Ki. Land a dash strike, parry or perfect dodge, then use X while the blade glows gold to refresh F and recover 15 Ki on hit.</p>
     <button class="btn" id="resume">RESUME</button><button class="btn alt" id="gfx2" style="font-size:14px;padding:8px 14px">GRAPHICS: CINEMATIC</button><button class="btn alt quality"></button><button class="btn alt" id="reset">NEW GAME</button>
   </div></div>
 
@@ -152,5 +157,6 @@ canvas#gl{display:block;width:100%;height:100%;outline:none}
 <script src="craft.js"></script>
 <script src="look.js"></script>
 <script src="world.js"></script>
+<script src="moon.js"></script>
 <script src="game.js"></script>
 </body></html>

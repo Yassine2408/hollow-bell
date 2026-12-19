@@ -56,6 +56,7 @@ p.wait_for_timeout(2600)
 print(ev('[G.state,G.endWin,$("endp").innerText]'))
 assert ev("G.endWin && ST.shards===2 && Object.keys(ST.mem).length===3 && ST.chest && BOSS.e.phase===3 && Object.values(ST.cleared).filter(Boolean).length===8")
 assert ev((ROOT/'tests/scenery.js').read_text())
+assert ev((ROOT/'tests/moon.js').read_text())
 assert not errors, errors
 b.close()
 w.stop()
