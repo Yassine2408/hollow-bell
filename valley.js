@@ -60,7 +60,7 @@ function buildValley(){
       for(let j=0;j<11;j++){
         if(ruin&&side===1&&j>5)continue;
         const u=(j+.5)*.407,y=5.32-2.04*(1-(1-u/4.5)**2);
-        local(j%2?roof:0x35445a,side*u,y,0,.52,.19,5.77,-side*.85*(1-u/4.6));
+        local(j%2?roof:0x35445a,side*u,y,0,.52,.19,5.77,-side*.85*(1-u/4.6),'tile');
         local(wood,side*u,y-.14,2.9,.52,.18,.14,-side*.85*(1-u/4.6));
       }
       local(trim,side*3.18,3.06,2.58,.035,.9,.035);
@@ -145,7 +145,7 @@ function buildValley(){
       const u=x+rr(-.48,.48),v=z+rr(-.47,.47);
       push('leaf',0x654d4c,u,heightAt(u,v)+.041,v,.17,.005,.014,rr(0,3));
     }
-    block([0x93746b,0x96796e,0xa38879,0xa28472][(i+4)%4],x,heightAt(x,z)+.004,z,rr(1.11,1.24),.07,rr(.99,1.14),rr(-.04,.04));
+    push('stone',[0x93746b,0x96796e,0xa38879,0xa28472][(i+4)%4],x,heightAt(x,z)+.004,z,rr(1.11,1.24),.07,rr(.99,1.14),rr(-.04,.04));
   }
   for(const [x,z,r] of [[0,22,7],[-52,12,7.5],[52,6,7],[0,-56,9]]){
     const h=surface(x,z);
@@ -186,10 +186,10 @@ function buildValley(){
     const m=mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),24,.026,4,false),new T.MeshBasicMaterial({color:0x399f9c}),0,0,0,null,false);
     m.visible=false;valley.cracks.push(m);
   }
-  const geos={trunk:new T.CylinderGeometry(.55,1,1,7),beam:new T.BoxGeometry(),leaf:new T.IcosahedronGeometry(1,0),rock:new T.DodecahedronGeometry(1,0),lamp:new T.BoxGeometry()};
+  const geos={tile:new T.BoxGeometry(),stone:new T.BoxGeometry(),trunk:new T.CylinderGeometry(.55,1,1,7),beam:new T.BoxGeometry(),leaf:new T.IcosahedronGeometry(1,0),rock:new T.DodecahedronGeometry(1,0),lamp:new T.BoxGeometry()};
   for(const [k,b] of Object.entries(batches)){
-    const m=makeInst(geos[k],k==='lamp'?new T.MeshBasicMaterial():M(0xffffff),b.m,k==='beam',b.c);
-    m.receiveShadow=k!=='lamp';
+    const m=makeInst(geos[k],k==='lamp'?new T.MeshBasicMaterial():k==='beam'?painted('wood'):['tile','stone'].includes(k)?painted(k):M(0xffffff),b.m,k==='beam'||k==='tile',b.c);
+    m.receiveShadow=k!=='lamp';if(k==='leaf')plotFoliage(m);
   }
   _seed=saved;
 }

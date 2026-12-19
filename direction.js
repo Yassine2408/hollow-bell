@@ -62,12 +62,12 @@ function dress(r,boss){
     const m=r.obj.getObjectByName(n);
     if(m){const mat=toonMat(boss?0x4c344b:0x25233a,0xeaa760,.23,{skinning:true});m.material=mat;r.mats.push(mat)}
   }
-  const hair=boss?0xe2d4bc:0x161425;
+  const hair=boss?0xe2d4bc:0x30293d;
   oval(head,hair,0,.81,-.06,.625,.42,.61);
   oval(head,hair,0,.52,-.24,.586,.55,.41);
   for(let i=0;i<13;i++){
     const a=i*6.283/13;
-    const lock=part(head,new T.ConeGeometry(.21,.56+(i%3)*.06,5),hair,.49*Math.sin(a),.56+.31*Math.cos(a),.5*Math.cos(a));
+    const lock=part(head,new T.ConeGeometry(.21,.56+(i%3)*.06,5),boss?hair:[0x3e344d,0x262338,0x342d42][i%3],.49*Math.sin(a),.56+.31*Math.cos(a),.5*Math.cos(a));
     lock.rotation.set(.2*Math.cos(a),a,Math.PI+.34);
   }
   if(!boss){

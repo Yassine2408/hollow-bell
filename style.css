@@ -34,3 +34,18 @@
 .talking .hud>:not(#dlg){visibility:hidden}
 @media(max-height:600px){#title h1{font-size:48px;margin:10px 0}#title p{font-size:14px}#title .card{padding:14px}}
 @media(max-width:660px){#abil{left:60%;transform:translateX(-50%) scale(.73)}#obj{font-size:12px}#title .card{margin:0}#tl{width:38vw}}
+#title .quality,.quality{font:600 12px var(--body);letter-spacing:.16em;color:var(--dim);padding:9px 12px}
+#title .quality{display:block;margin:12px 0 0;border:0;padding:3px 0}
+#balance,#warning{position:absolute;left:50%;transform:translateX(-50%);text-align:center;text-shadow:0 1px 5px #080914;font:600 11px var(--body);letter-spacing:.2em;color:#ffdda2;pointer-events:none}
+#balance{bottom:calc(3vh + 44px);width:min(38vw,430px);height:3px;background:#211728}
+#balance span{position:absolute;right:calc(100% + 10px);top:-5px}
+#balance i,#warning i{display:block;background:currentColor;height:100%;transition:width .09s}
+#warning{top:32%;padding:6px 10px 0;background:#160e16e8;color:#ff9381}
+#warning.gold{color:#ffda76}
+#warning i{height:2px;margin-top:5px}
+#balance.solo{bottom:calc(3vh + 58px);width:148px}
+#tl .bar,#boss .bar{box-shadow:0 1px 3px #110b19aa}
+#wp span{background:#100c17a8;padding:2px 6px;color:#fff2cf;text-shadow:0 1px 2px #000}
+#tr{background:linear-gradient(90deg,transparent,#110a208f);padding:6px 10px 7px 20px;border-right:2px solid #e3aa62}
+#tl .lbl{color:#fff3db}
+#toast{pointer-events:none}

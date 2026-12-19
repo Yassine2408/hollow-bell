@@ -282,14 +282,19 @@ function mesh(geo, mat, x, y, z, parent, cast) {
   const m = new T.Mesh(geo, mat); m.position.set(x || 0, y || 0, z || 0);
   m.castShadow = cast !== false; m.receiveShadow = true; (parent || scene).add(m); return m;
 }
-const swayShaders = [];
+const swayShaders = [], grassActor = new T.Vector2();
 function swayMat(amp, side) {
   const m = new T.MeshLambertMaterial({ color: 0xffffff, side: side || T.FrontSide });
+  m.customProgramCacheKey=()=> 'foliage-'+amp;
   m.onBeforeCompile = sh => {
-    sh.uniforms.uTime = { value: 0 };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;')
+    sh.uniforms.uTime = { value: 0 };sh.uniforms.uPlayer={value:grassActor};
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime; uniform vec2 uPlayer;')
       .replace('#include <begin_vertex>', `vec3 transformed=vec3(position);
 #ifdef USE_INSTANCING
+vec2 offset=instanceMatrix[3].xz-uPlayer;
+float bend=(1.-smoothstep(0.,1.1,length(offset)))*max(position.y,0.);
+transformed.xz+=offset*bend*1.8;
+transformed.y-=bend*.64;
 float ph=instanceMatrix[3].x*.35+instanceMatrix[3].z*.27;
 #else
 float ph=0.;
@@ -535,7 +540,7 @@ function freeSpot(x, z, pad) {
     gm.push(mtx(x, o.h, z, s, s * rr(0.7, 1.3), s, rr(0, 6)));
     gc.push(hslc(rr(0.24, 0.34), 0.55, rr(0.2, 0.38)));
   }
-  makeInst(gg, swayMat(0.3, T.DoubleSide), gm, false, gc);
+  plotFoliage(makeInst(gg, swayMat(0.3, T.DoubleSide), gm, false, gc));
 })();
 
 /* ===== Ambient particles ===== */
@@ -580,7 +585,7 @@ function flame(x, y, z, s, color) {
   return g;
 }
 function clothMat(color) {
-  const m = new T.MeshLambertMaterial({ color, side: T.DoubleSide });
+  const m = new T.MeshLambertMaterial({ color, map:painted('cloth').map, side: T.DoubleSide });
   m.onBeforeCompile = sh => {
     sh.uniforms.uTime = { value: 0 };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uTime;')
@@ -611,6 +616,7 @@ function stoneLantern(x, z, s) {
   mesh(new T.BoxGeometry(0.32, 0.26, 0.52), new T.MeshBasicMaterial({ color: 0xffc070 }), 0, 1.4, 0, g, false);
   mesh(new T.ConeGeometry(0.58, 0.4, 4), st, 0, 1.8, 0, g).rotation.y = Math.PI / 4;
   addCircle(x, z, 0.4 * s);
+  g.userData.masonry=true;
 }
 function torii(x, z, rot, s) {
   s = s || 1; const y = heightAt(x, z), g = new T.Group(); g.position.set(x, y, z); g.rotation.y = rot || 0; g.scale.setScalar(s); scene.add(g);
@@ -622,6 +628,7 @@ function torii(x, z, rot, s) {
   mesh(new T.BoxGeometry(0.4, 1.3, 0.5), red, 0, 6.85, 0, g);
 }
 function pillar(x, z, h, broken, r) {
+  const first=scene.children.length;
   const y = heightAt(x, z), st = M(0xa89e90); r = r || 0.8;
   mesh(new T.CylinderGeometry(r * 1.35, r * 1.5, 0.5, 8), st, x, y + 0.25, z);
   const hh = broken ? h * rr(0.35, 0.6) : h;
@@ -629,6 +636,7 @@ function pillar(x, z, h, broken, r) {
   if (!broken) mesh(new T.CylinderGeometry(r * 1.3, r * 0.9, 0.5, 8), st, x, y + 0.75 + hh, z);
   else { const c = mesh(new T.DodecahedronGeometry(r * 0.9, 0), st, x + rr(1, 2), y + 0.4, z + rr(-1, 1)); c.scale.y = 0.6; }
   addCircle(x, z, r * 1.2);
+  for(const m of scene.children.slice(first))m.userData.masonry=true;
 }
 function wallSeg(x0, x1, z0, z1, h, col) {
   const y = Math.min(heightAt(x0, z0), heightAt(x1, z1)), st = M(col || 0x8f8579);
@@ -685,11 +693,12 @@ function gravestone(x, z) {
   const b = mesh(new T.BoxGeometry(0.7 * s, 1.1 * s, 0.22), st, x, y + 0.5 * s, z); b.rotation.set(rr(-0.15, 0.15), rr(0, 6), rr(-0.2, 0.2));
   const c = mesh(new T.CylinderGeometry(0.35 * s, 0.35 * s, 0.22, 8), st, 0, 0.55 * s, 0, b); c.rotation.x = Math.PI / 2;
   addCircle(x, z, 0.4);
+  b.userData.masonry=true;
 }
 function crystal(color, s) {
   const g = new T.Group();
   const m = mesh(new T.OctahedronGeometry(0.42 * s, 0), new T.MeshBasicMaterial({ color: new T.Color(color).multiplyScalar(2.4) }), 0, 0, 0, g, false); m.scale.y = 1.7;
-  const gl = new T.Sprite(new T.SpriteMaterial({ map: SOFT, color, transparent: true, blending: T.AdditiveBlending, depthWrite: false, opacity: 0.9 }));
+  const gl = new T.Sprite(new T.SpriteMaterial({ map: SOFT, color, transparent: true, blending: T.AdditiveBlending, depthWrite: false, opacity: 0.48 }));
   gl.scale.set(3.4 * s, 3.4 * s, 1); g.add(gl); scene.add(g); return g;
 }
 const MIST = [];
@@ -1895,6 +1904,7 @@ class Enemy {
       }
       case 'tele': {
         const a = this.atk;
+        if(this.decal)this.decal.m.material.color.setHex(a.unblock?0xffb827:0xff4228);
         if (this.t < this.teleT * 0.65) this.yaw = dampAng(this.yaw, toP, 8, dt);
         const u = this.t / this.teleT; rig.glow.material.opacity = 0.25 + 0.65 * Math.abs(Math.sin(u * 9));
         if (this.decal) {
@@ -2435,13 +2445,13 @@ try { const g = localStorage.getItem('hb_gfx'); if (g === 'std') POST.want = fal
 const _ce = console.error;
 console.error = function () { try { const m = String(arguments[0] || ''); if (/shader|WebGLProgram|FRAMEBUFFER|GL_INVALID/i.test(m)) POST.shaderErr = true; } catch (e) {} return _ce.apply(console, arguments); };
 const GRADE_SHADER = {
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uExp: { value: 1.08 }, uVig: { value: 0.29 }, uGrain: { value: 0.009 }, uCA: { value: 0 }, uBlur: { value: 0 }, uSat: { value: 1.08 }, uCont: { value: 1.06 }, uShadow: { value: new T.Vector3(0.0, 0.05, 0.1) }, uHigh: { value: new T.Vector3(0.1, 0.05, 0.0) }, uHurt: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uExp: { value: 1.08 }, uVig: { value: 0.29 }, uGrain: { value: 0.003 }, uCA: { value: 0 }, uBlur: { value: 0 }, uSat: { value: 1.08 }, uCont: { value: 1.06 }, uShadow: { value: new T.Vector3(0.0, 0.05, 0.1) }, uHigh: { value: new T.Vector3(0.1, 0.05, 0.0) }, uHurt: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
   fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime,uExp,uVig,uGrain,uCA,uBlur,uSat,uCont,uHurt; uniform vec3 uShadow,uHigh; varying vec2 vUv;
 vec3 aces(vec3 x){ const float a=2.51,b=.03,c=2.43,d=.59,e=.14; return clamp((x*(a*x+b))/(x*(c*x+d)+e),0.,1.); }
 float hash(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
 void main(){
-  vec2 d=vUv-.5; float r=length(d); float ca=uCA+r*r*.0035; vec3 col;
+  vec2 d=vUv-.5; float r=length(d); float ca=uCA+r*r*.0012; vec3 col;
   if(uBlur>.002){
     vec3 acc=vec3(0.);
     for(int i=0;i<7;i++){ float s=1.-uBlur*float(i)/7.*.10; acc+=texture2D(tDiffuse,.5+d*s).rgb; }
@@ -2507,16 +2517,17 @@ function sampleOk() {
   } catch (e) { return true; }
 }
 function renderFrame(dt) {
+  grassActor.set(P.x,P.z);selectFoliage();
   for(const d of DECALS) if(d.used) projectWarning(d.m);
   for(const r of AOE) projectWarning(r.m);
   if (!POST.on || !POST.composer) { renderer.render(scene, camera); return; }
   const u = POST.fin.uniforms;
   POST.ca = damp(POST.ca, 0, 9, dt); POST.blur = damp(POST.blur, 0, 7, dt);
-  const dodgeB = P.state === 'dodge' ? 0.55 : 0, ultB = P.state === 'ult' ? 0.35 : 0;
+  const dodgeB = P.state === 'dodge' ? 0.21 : 0, ultB = P.state === 'ult' ? 0.14 : 0;
   u.uTime.value = G.time; u.uCA.value = POST.ca; u.uBlur.value = Math.max(POST.blur, dodgeB, ultB);
   const hpf = P.maxHp ? P.hp / P.maxHp : 1; u.uHurt.value = damp(u.uHurt.value, hpf < 0.3 && !P.dead ? (0.3 - hpf) / 0.3 : (P.dead ? 1 : 0), 5, dt);
   u.uShadow.value.set(0.0 + cor * 0.0, 0.05 + cor * 0.08, 0.1 + cor * 0.06); u.uHigh.value.set(0.1 - cor * 0.08, 0.05 + cor * 0.02, 0.0 + cor * 0.04);
-  POST.bloom.strength = 0.5 + (P.state === 'ult' ? 0.5 : 0) + G.flashT * 0.5 + dawn * 0.25;
+  POST.bloom.strength = 0.31 + (P.state === 'ult' ? 0.5 : 0) + G.flashT * 0.5 + dawn * 0.25;
   try { POST.composer.render(dt); } catch (e) { console.warn('Post render failed, falling back.', e && e.message); disablePost(); renderer.render(scene, camera); return; }
   POST.frames++;
   if (POST.frames <= 4) { if (!sampleOk()) POST.bad++; if (POST.frames === 4 && POST.bad >= 3) { console.warn('Post output was black, falling back to standard rendering.'); setGfx(false); try { localStorage.setItem('hb_gfx', 'std'); } catch (e) {} } }
@@ -2542,7 +2553,7 @@ function updateCamera(dt) {
     const want = Math.atan2(lt.x - P.x, lt.z - P.z); camYaw = dampAng(camYaw, want, 5, dt); camPitch = damp(camPitch, 0.3, 3, dt);
   }
   const tx = P.x, ty = P.y + 1.55, tz = P.z;
-  const cp = Math.cos(camPitch), dist = camDist * (P.state === 'ult' ? 1.25 : 1);
+  const cp = Math.cos(camPitch), dist = camDist * (P.state === 'ult' ? 1.22 : P.combatT>0 || lt ? 1.1 : .93);
   const ix = tx - Math.sin(camYaw) * cp * dist + Math.cos(camYaw) * 0.7, iy = ty + Math.sin(camPitch) * dist, iz = tz - Math.cos(camYaw) * cp * dist - Math.sin(camYaw) * 0.7;
   const gy = surface(ix, iz) + 0.8;
   camPos.x = damp(camPos.x, ix, 14, dt); camPos.y = damp(camPos.y, Math.max(iy, gy), 14, dt); camPos.z = damp(camPos.z, iz, 14, dt);
@@ -2698,7 +2709,7 @@ function step(dt) {
     }
   } else if (st === 'dialog' || st === 'shrine') { updatePickups(0); }
   if (st === 'end' && G.endWin === false) { playerUpdate(dt * 0.3); }
-  updateNpc(dt); updateWorldFx(dt); directScene(dt); updateAmbience(dt); updateCamera(dt); updateSignVisibility(); updateBars(); if (st !== 'title') updateHud(dt);
+  updateNpc(dt); updateWorldFx(dt); directScene(dt); updateAmbience(dt); renderAtmosphere(dt); combatReadout(); updateCamera(dt); updateSignVisibility(); updateBars(); if (st !== 'title') updateHud(dt);
   if (P.dead && st === 'play') G.shake = Math.max(G.shake, 0);
   hit.ML = hit.MR = false; for (const k in hit) delete hit[k];
 }
@@ -2712,6 +2723,7 @@ function frame(now) {
 }
 /* ===== Boot & buttons ===== */
 function boot() {
+  bakeStonework();prepareArt();campLights();
   const hudEl = document.querySelector('.hud');
   camera.position.set(0, 14, 96); camera.lookAt(0, 8, 40);
   P.x = 0; P.z = 66; P.y = surface(0, 66); P.yaw = Math.PI;

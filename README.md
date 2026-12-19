@@ -31,3 +31,11 @@ The test drives a fresh browser profile with seeded randomness. It checks floor 
 Use E near Toma and Nao at the camp. Their dialogue changes after collecting a shard. Spin the prayer wheel south of the plaza for a direction hint. Once the Courtyard is clear, play the training drums on its northern side. The Graveyard lights change after the eastern shard is recovered. The pond is past the bamboo trail northwest of the Courtyard.
 
 The final checks in `tests/scenery.js` run after victory inside the isolated test profile.
+
+## Visual controls
+
+Use **Detail** on the title or pause screen to select Low, Medium, High or Ultra. The selection persists in this browser. Low disables rain streaks. Higher presets extend ground cover distance and increase the shadow resolution up to 2048. **Graphics** independently toggles Cinematic post-processing.
+
+The stance gauge tracks a locked enemy or boss. Gold indicates an unblockable windup. The small timing bar counts down to the attack animation, so account for projectile travel and distance.
+
+The materials, vegetation buffers, weather and combat indicators live in `look.js`. The scenery tests also check detail switching, the weather transition, stance and guard/dodge cues.

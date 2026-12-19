@@ -24,9 +24,9 @@ function district(x,z,radius){
   function finish(){
     for(const [k,a] of Object.entries(batches)){
       const glow=['silk','lit'].includes(k);
-      const mat=glow?new T.MeshBasicMaterial():M(0xffffff);
+      const mat=glow?new T.MeshBasicMaterial():k==='timber'?painted('wood'):M(0xffffff);
       const m=makeInst(geo[k],mat,a.mats,['timber','taper','drum'].includes(k),a.colors);
-      m.receiveShadow=!glow;group.add(m);
+      m.receiveShadow=!glow;group.add(m);if(k==='bud'&&m.count>3000)plotFoliage(m);
     }
   }
   return {group,put,rod,finish};

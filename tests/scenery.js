@@ -27,5 +27,24 @@
   const a=craft.fish[0].fish.position.clone();
   districtMotion(G.time+1,.03);
   check(a.distanceTo(craft.fish[0].fish.position)>.2,'Koi motion');
+  // Graphics settings must be reversible, including the instance colours.
+  camera.position.set(0,4,70);
+  const counts=[0,1,2,3,0].map(q=>{
+    setDetail(q);selectFoliage();
+    return art.patches.reduce((n,patch)=>n+patch.m.count,0);
+  });
+  check(counts[0]===counts[4]&&counts[0]<counts[1]&&counts[1]<counts[2]&&counts[2]<counts[3],'Foliage levels');
+  setDetail(2);
+  P.x=52;P.z=6;ST.shardTaken.grave=false;
+  renderAtmosphere(3);
+  check(art.rain.visible&&art.rainLevel>.9,'Graveyard weather');
+  ST.shardTaken.grave=true;renderAtmosphere(3);
+  check(art.rainLevel<.25,'Weather after recovery');
+  const threat={x:52,z:5,atk:ATK.slam,state:'tele',teleT:1,t:.5,poise:20,maxPoise:40};
+  ENEMIES.unshift(threat);G.lockTarget=threat;combatReadout();
+  check(!$('balance').hidden && $('balance').lastElementChild.style.width==='50%','Stance gauge');
+  check(!$('warning').hidden&&$('warning').classList.contains('gold'),'Dodge indicator');
+  threat.atk=ATK.swipe;combatReadout();
+  check(!$('warning').classList.contains('gold'),'Guard indicator');
   return true;
 }
