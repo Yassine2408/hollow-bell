@@ -163,4 +163,5 @@ function directScene(dt){
   if(BOSS.e)animateSuit(BOSS.e.rig,BOSS.e.phase);
   document.body.classList.toggle('talking',G.state==='dialog');
   valleyTick(dt);
+  updateCraft(dt);
 }

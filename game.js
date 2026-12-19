@@ -707,7 +707,7 @@ const CAMP_FIRE = { x: 0, z: 60 };
   const y = heightAt(0, 60);
   for (let i = 0; i < 8; i++) { const a = i / 8 * 6.28; mesh(new T.DodecahedronGeometry(0.34, 0), M(0x6d6270), Math.cos(a) * 1.5, y + 0.15, 60 + Math.sin(a) * 1.5); }
   for (let i = 0; i < 4; i++) { const l = mesh(new T.CylinderGeometry(0.11, 0.13, 1.5, 6), M(0x4a2e22), Math.cos(i * 1.57) * 0.3, y + 0.35, 60 + Math.sin(i * 1.57) * 0.3); l.rotation.set(Math.sin(i * 1.57) * 1.0, 0, -Math.cos(i * 1.57) * 1.0); }
-  flame(0, y + 0.2, 60, 2.4, 0xff7a30); addCircle(0, 60, 1.7);
+  flame(0, y + 0.2, 60, 1.46, 0xff7a30); addCircle(0, 60, 1.7);
   
   torii(0, 46, 0, 1.0); torii(0, 34, 0, 0.8);
   stoneLantern(-4, 54); stoneLantern(4, 54); stoneLantern(-3, 41, 0.9); stoneLantern(3, 41, 0.9);
@@ -2706,7 +2706,7 @@ function boot() {
   window.__hb = { G, P, ST, ENEMIES, step, ENC, MODELS, get heroRig() { return heroRig; } };
   requestAnimationFrame(frame);
 }
-function initActors() { buildValley(); heroRig = makeHero(); makeSumi(); spawnPatrols(); }
+function initActors() { buildValley(); buildCraft(); heroRig = makeHero(); makeSumi(); spawnPatrols(); }
 (function start() {
   const ld = document.createElement('div'); ld.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0c0912;color:#d8cfc0;font:600 18px Barlow Condensed,sans-serif;letter-spacing:.3em;z-index:99'; ld.textContent = 'LOADING CHARACTERS…'; if (document.body) document.body.appendChild(ld);
   const go = () => {

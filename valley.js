@@ -1,5 +1,5 @@
 'use strict';
-const valley={birds:[],lights:[],falls:[],cracks:[],clouds:[]};
+const valley={birds:[],lights:[],cracks:[],clouds:[]};
 function pineCrown(){
   const g=new T.ConeGeometry(2.36,3.5,17,3),a=g.attributes.position;
   for(let i=0;i<a.count;i++){
@@ -162,12 +162,9 @@ function buildValley(){
   }
   for(let i=0;i<11;i++){
     const x=-75+i*.56;
-    push('rock',0x425060,x,5,-46,2,rr(4,7),2);
-    const fall=mesh(new T.CylinderGeometry(.13,.35,8,6),M(0x98e2e6,{transparent:true,opacity:.67}),x,6,-43.9,null,false);
-    valley.falls.push(fall);
+    push('rock',0x425060,x,5,-47.87,2,rr(5,7),2);
   }
-  mesh(new T.CylinderGeometry(3,3,.09,24),M(0x489eaa),-72,2.22,-43,null,false).scale.z=.68;
-  mist(-72,-43,3,6,.36);
+  mist(-72,-43,3,6,.16);
   for(let i=0;i<9;i++){
     const bird=new T.Group();scene.add(bird);
     for(const s of [-1,1]){
@@ -199,7 +196,6 @@ function buildValley(){
 function valleyTick(dt){
   const t=G.time;
   valley.lights.forEach(({m,x,z,h},i)=>m.position.set(x+Math.sin(t+i),h+1.5+.47*Math.cos(t+i),z+Math.cos(t*.62+i)));
-  valley.falls.forEach((m,i)=>m.scale.x=.86+Math.sin(t*7+i)*.21);
   valley.clouds.forEach((m,i)=>m.position.x+=Math.sin(t*.12+i)*dt*.8);
   valley.birds.forEach((b,i)=>{
     const a=t*.26+i*.36;

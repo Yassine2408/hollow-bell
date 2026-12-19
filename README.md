@@ -17,6 +17,7 @@ WASD move, mouse camera, left click light combo, right click heavy, Shift dodge,
 - `game.js` runs the world, animation, combat, quest state, controls, sound and saves.
 - `direction.js` handles arena surfaces, camera placement, costumes and boss effects.
 - `valley.js` builds the scenery, foliage, architecture and ambient motion.
+- `craft.js` builds the district props, villagers, instruments, koi pond and blossom clusters. Static parts share geometry and instance batches.
 - `style.css` contains the presentation overrides.
 
 ## Testing
@@ -24,3 +25,9 @@ WASD move, mouse camera, left click light combo, right click heavy, Shift dodge,
 From the repository root, install Python Playwright with `python -m pip install playwright`, run `python -m playwright install chromium`, then run `python tests/campaign.py`. Optional environment variables `BROWSER_BIN` and `THREE_JS` select a local browser executable and a local copy of Three.js r128.
 
 The test drives a fresh browser profile with seeded randomness. It checks floor heights and attack indicators, then runs the Normal campaign through both shards, five patrols, three memories, the chest and the final bell. It advances simulation ticks without drawing every frame. Check performance, mouse capture, audio and visual quality separately in a real-time browser session.
+
+## Places to revisit
+
+Use E near Toma and Nao at the camp. Their dialogue changes after collecting a shard. Spin the prayer wheel south of the plaza for a direction hint. Once the Courtyard is clear, play the training drums on its northern side. The Graveyard lights change after the eastern shard is recovered. The pond is past the bamboo trail northwest of the Courtyard.
+
+The final checks in `tests/scenery.js` run after victory inside the isolated test profile.
