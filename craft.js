@@ -23,8 +23,10 @@ function district(x,z,radius){
   }
   function finish(){
     for(const [k,a] of Object.entries(batches)){
-      const glow=['silk','lit'].includes(k);
-      const mat=glow?new T.MeshBasicMaterial():k==='timber'?painted('wood'):M(0xffffff);
+      const lamp=k==='paper'?paperLamp():null;
+      if(lamp)geo[k]=lamp.g;
+      const glow=!!lamp||['silk','lit'].includes(k);
+      const mat=lamp?lamp.mat:glow?new T.MeshBasicMaterial():k==='timber'?painted('wood'):M(0xffffff);
       const m=makeInst(geo[k],mat,a.mats,['timber','taper','drum'].includes(k),a.colors);
       m.receiveShadow=!glow;group.add(m);if(k==='bud'&&m.count>3000)plotFoliage(m);
     }
@@ -40,9 +42,9 @@ function lanternLine(d,a,b,n,sag,hue){
   for(let j=0;j<n*2;j++)d.rod(0x452124,at(j/(n*2)),at((j+1)/(n*2)),.024);
   for(let j=0;j<n;j++){
     const [x,y,z]=at((j+.5)/n),c=j%3===1?0xffd27a:hue;
-    d.put('silk',c,x,y-.38,z,.245,.32,.245);
+    d.put('paper',c,x,y-.38,z,.245,.32,.245);
     for(const dy of [-.1,-.66])d.put('drum',0x42212b,x,y+dy,z,.151,.082,.151);
-    for(let k=-2;k<=2;k++){
+    for(let k=-2;k<=2;k+=4){
       const r=.25*Math.sqrt(1-k*k*.116);
       d.put('drum',0xaa4225,x,y-.38+.107*k,z,r,.012,r);
     }
@@ -76,7 +78,7 @@ function makeResident(model,name,x,z,end,line,after){
   const rig=new ModelRig(model,{height:model==='mage'?1.58:1.9,hide:['Mage_Hat','Mage_Cape','Spellbook','Spellbook_open','Barbarian_Hat','Barbarian_Cape'],outline:true,bright:.48});
   const head=rig.obj.getObjectByName('head');
   if(head){
-    mesh(new T.CylinderGeometry(.1,.91,.38,18),M(model==='mage'?0xbe6834:0xd5a058),0,1.08,0,head);
+    mesh(new T.CylinderGeometry(.1,.91,.38,18),strawHat(model==='mage'?0xffa866:0xffe8b2),0,1.08,0,head);
     mesh(new T.CylinderGeometry(.92,.92,.049,18),M(0x572424),0,.89,0,head);
   }
   mesh(new T.PlaneGeometry(1.49,1.15).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:SOFT,color:0x120919,transparent:true,opacity:.72,depthWrite:false}),0,.023,0,rig.root,false);

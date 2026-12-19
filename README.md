@@ -57,3 +57,11 @@ Both skills are available immediately. Shadow Step (F, 15 Ki, 3 seconds) lunges 
 Moonfall (X, 25 Ki, 6 seconds) cuts in a full circle. A successful Shadow Step, perfect dodge or parry gives a three-second gold charge. Start Moonfall during the charge for increased damage and stagger. Hitting at least one enemy with a charged sweep immediately refreshes Shadow Step and restores 15 Ki once, regardless of the number of enemies struck.
 
 The campaign test runs the isolated combat checks in `tests/moon.js` after the scenery checks.
+
+## Light and materials
+
+Cinematic applies the scene grade in linear light before sRGB output. The grade shifts with the graveyard storm, corruption and dawn. Standard uses the Three.js tone mapper and keeps the same 3D foliage, paper lamps, woven hats, faceted pickups, terrain contact shading and rain response.
+
+The meshes and material helpers are in `studio.js`. Petals share an instanced mesh. Static terrain contacts use one mask baked at startup, excluding moving residents and gates. Fog, firefly glows and light halos still use transparent effects.
+
+To check the Standard renderer separately, set `GRAPHICS=standard` when running `tests/environment.py`. The default tests Cinematic and fails on an unexpected fallback.

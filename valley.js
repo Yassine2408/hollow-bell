@@ -1,13 +1,5 @@
 'use strict';
 const valley={birds:[],lights:[],cracks:[],clouds:[]};
-function pineCrown(){
-  const g=new T.ConeGeometry(2.36,3.5,17,3),a=g.attributes.position;
-  for(let i=0;i<a.count;i++){
-    const x=a.getX(i),z=a.getZ(i),k=Math.sin(31*x+z*11),s=1+.21*k;
-    a.setXYZ(i,x*s,a.getY(i)+.38*k,z*s);
-  }
-  g.computeVertexNormals();return g;
-}
 function orchard(trunks,colors){
   const branches=[],foliage=[],tints=[],v=new T.Vector3(),up=new T.Vector3(0,1,0);
   trunks.forEach((tr,i)=>{

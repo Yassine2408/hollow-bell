@@ -29,10 +29,13 @@ with sync_playwright() as w:
         window.requestAnimationFrame=cb=>cb.name==='frame'?0:raf(cb)""")
     p.goto((ROOT/'index.html').as_uri())
     p.wait_for_function('window.__hb')
+    cinematic = os.getenv('GRAPHICS', 'cinematic') == 'cinematic'
+    if not cinematic:
+        p.evaluate('setGfx(false)')
     p.evaluate("""()=>{$('start').click();G.state='play';ST.step=1;
         sun.shadow.mapSize.set(768,768);renderer.info.autoReset=false}""")
     for name in sys.argv[1:] or VIEWS:
-        stats, shader_error, gl_error, jpeg = p.evaluate("""([x,z,yaw])=>{
+        stats, post, shader_error, gl_error, jpeg = p.evaluate("""([x,z,yaw])=>{
           P.x=x;P.z=z;P.y=surface(x,z);P.yaw=camYaw=yaw;camPitch=.21;
           P.vx=P.vz=0;P.combatT=0;G.time=10;
           heroRig.root.position.set(x,P.y,z);heroRig.root.rotation.y=yaw;
@@ -42,9 +45,10 @@ with sync_playwright() as w:
             updateAmbience(.03);renderAtmosphere(.03);
           }
           renderer.info.reset();renderFrame(.02);
-          return [renderer.info.render,POST.shaderErr,renderer.getContext().getError(),
+          return [renderer.info.render,POST.on,POST.shaderErr,renderer.getContext().getError(),
                   canvas.toDataURL('image/jpeg',.9)];
         }""", VIEWS[name])
+        assert post == cinematic, (name, "Unexpected graphics fallback")
         assert not errors and not shader_error and not gl_error, (name, errors, shader_error, gl_error)
         (OUT/f'{name}.jpg').write_bytes(base64.b64decode(jpeg.split(',')[1]))
         print(name, stats, flush=True)

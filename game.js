@@ -359,7 +359,7 @@ void main(){
 }));
 sky.renderOrder = -10; scene.add(sky);
 ridges();
-const hemi = new T.HemisphereLight(0x8090c8, 0x3a3228, 0.6); scene.add(hemi);
+const hemi = new T.HemisphereLight(0xa0aecb, 0x57414a, 0.6); scene.add(hemi);
 const sun = new T.DirectionalLight(0xffb078, 2.1); sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
 Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 32, bottom: -32, near: 1, far: 190 });
@@ -402,11 +402,11 @@ const heroLight = new T.PointLight(0xffd2a8, 1.28, 14, 1.6); scene.add(heroLight
   const paving=pavingMaterial();
   const tm = new T.MeshLambertMaterial({ vertexColors: true });
   tm.onBeforeCompile = sh => {
-    sh.uniforms.paving={value:paving};
+    sh.uniforms.paving={value:paving};sh.uniforms.groundAO={value:art.groundAO};sh.uniforms.wet=art.wet;
     sh.uniforms.uTime = { value: 0 };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float road; varying float vRoad; varying vec3 vWP; varying float vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRoad=road; vWP=(modelMatrix*vec4(position,1.)).xyz; vUp=normalize(mat3(modelMatrix)*normal).y;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vWP; varying float vUp; varying float vRoad; uniform sampler2D paving; uniform float uTime;
+varying vec3 vWP; varying float vUp; varying float vRoad; uniform sampler2D paving,groundAO; uniform float wet; uniform float uTime;
 float th(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 float tn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(th(i),th(i+vec2(1,0)),f.x),mix(th(i+vec2(0,1)),th(i+vec2(1,1)),f.x),f.y); }`).replace('#include <color_fragment>', `#include <color_fragment>
 { float n1=tn(vWP.xz*1.7), n2=tn(vWP.xz*6.3+3.1), n3=tn(vWP.xz*.21);
@@ -416,6 +416,12 @@ float tn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(th
   vec3 pavers=texture2D(paving,uv/5.).rgb;
   vec3 slate=mix(vec3(.45,.32,.24),vec3(.235,.28,.34),smoothstep(5.,39.,vWP.x));
   diffuseColor.rgb=mix(diffuseColor.rgb,slate*pavers*pavers,path*.96);
+  float dampness=wet*smoothstep(29.,48.,vWP.x)*smoothstep(.76,.99,vUp);
+  float pool=smoothstep(.43,.61,n3+.15*(n1-.5))*dampness;
+  float fresnel=pow(1.-abs(normalize(cameraPosition-vWP).y),3.);
+  diffuseColor.rgb*=1.-.27*dampness;
+  diffuseColor.rgb+=pool*(.03+.6*fresnel)*vec3(.19,.38,.53);
+  diffuseColor.rgb*=mix(.22,1.,texture2D(groundAO,vWP.xz/240.+.5).r);
   diffuseColor.rgb*=.78+.32*n1+.18*n2-.1;
   diffuseColor.rgb*=.9+.2*n3;
   float strat=tn(vec2(vWP.y*3.2,(vWP.x+vWP.z)*.15)); diffuseColor.rgb*=mix(1.,.82+.3*strat,smoothstep(.0,.5,1.-clamp(vUp,0.,1.)));
@@ -506,8 +512,8 @@ function freeSpot(x, z, pad) {
   }
   const trunkM = M(0x5b3a2a), deadM = M(0x3a2c34);
   makeInst(new T.CylinderGeometry(0.22, 0.4, 5, 6), trunkM, cedarT, true);
-  const coneG = pineCrown(), cedarM = M(0x2f5a3c);
-  cedarL.forEach(l => makeInst(coneG, cedarM, l, true));
+  const needles=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
+  const cedar=makeInst(crown(false),needles,cedarL.flat(),true);cedar.receiveShadow=true;
   makeInst(new T.CylinderGeometry(0.2, 0.36, 4.4, 6), M(0x6a4636), cherryT, true);
   const blobG = new T.IcosahedronGeometry(1.9, 1), bm = M(0xffffff);
   orchard(cherryT,cherryC[0]);
@@ -529,15 +535,11 @@ function freeSpot(x, z, pad) {
   });
   const bmat = swayMat(0.035);
   makeInst(new T.CylinderGeometry(0.07, 0.1, 8.8, 5, 6), bmat, bam, true, bamC);
-  makeInst(new T.ConeGeometry(0.9, 1.8, 5), swayMat(0.035), bamL, false, bamC);
+  const fronds=swayMat(.085,T.DoubleSide);fronds.vertexColors=true;
+  makeInst(crown(true),fronds,bamL,false,bamC).receiveShadow=true;
   // grass tufts
-  const verts = [], nrm = [];
-  for (let k = 0; k < 3; k++) {
-    const a = k * Math.PI / 3, cx = Math.cos(a), sz = Math.sin(a), w = 0.09, h = 0.5;
-    verts.push(-w * cx, 0, -w * sz, w * cx, 0, w * sz, 0.02, h, 0.02); nrm.push(0, 1, 0, 0, 1, 0, 0, 1, 0);
-  }
-  const gg = new T.BufferGeometry();
-  gg.setAttribute('position', new T.Float32BufferAttribute(verts, 3)); gg.setAttribute('normal', new T.Float32BufferAttribute(nrm, 3));
+  const gg=grasses(),grassMat=swayMat(.19,T.DoubleSide);
+  grassMat.vertexColors=true;
   const gm = [], gc = [];
   for (let i = 0, k = 0; i < 50000 && k < 22000; i++) {
     const x = rr(-84, 84), z = rr(-84, 84), o = terrainAt(x, z);
@@ -546,19 +548,17 @@ function freeSpot(x, z, pad) {
     gm.push(mtx(x, o.h, z, s, s * rr(0.7, 1.3), s, rr(0, 6)));
     gc.push(hslc(rr(0.24, 0.34), 0.55, rr(0.2, 0.38)));
   }
-  plotFoliage(makeInst(gg, swayMat(0.3, T.DoubleSide), gm, false, gc));
+  plotFoliage(makeInst(gg,grassMat,gm,false,gc)).receiveShadow=true;
 })();
 
 /* ===== Ambient particles ===== */
 const PET_N = 380, petals = new Float32Array(PET_N * 3), petalV = [];
 for (let i = 0; i < PET_N; i++) { petals[i * 3] = rr(-40, 40); petals[i * 3 + 1] = rr(0, 22); petals[i * 3 + 2] = rr(-40, 40); petalV.push([rr(0.6, 1.4), rr(-0.8, -0.3), rr(0.2, 0.9), rr(0, 6)]); }
-const petalGeo = new T.BufferGeometry(); petalGeo.setAttribute('position', new T.BufferAttribute(petals, 3));
-const petalPts = new T.Points(petalGeo, new T.PointsMaterial({ size: 0.32, map: SOFT, color: 0xf2b4c6, transparent: true, opacity: 0.85, depthWrite: false }));
-petalPts.frustumCulled = false; scene.add(petalPts);
+const petalPts=petalField(PET_N);
 const MOTE_N = 260, motes = new Float32Array(MOTE_N * 3);
 for (let i = 0; i < MOTE_N; i++) { motes[i * 3] = rr(-35, 35); motes[i * 3 + 1] = rr(0, 14); motes[i * 3 + 2] = rr(-35, 35); }
 const moteGeo = new T.BufferGeometry(); moteGeo.setAttribute('position', new T.BufferAttribute(motes, 3));
-const moteMat = new T.PointsMaterial({ size: 0.34, map: SOFT, color: 0xffb860, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
+const moteMat = new T.PointsMaterial({ size: 0.15, map: SOFT, color: 0xffb860, transparent: true, depthWrite: false, blending: T.AdditiveBlending });
 const motePts = new T.Points(moteGeo, moteMat); motePts.frustumCulled = false; scene.add(motePts);
 function updateAmbient(dt, px, py, pz) {
   const t = G.time;
@@ -570,7 +570,7 @@ function updateAmbient(dt, px, py, pz) {
     if (petals[i * 3 + 1] < py - 1 + 0) petals[i * 3 + 1] += 22;
     for (let a = 0; a < 3; a += 2) { const o = a === 0 ? px : pz; if (petals[i * 3 + a] - o > 40) petals[i * 3 + a] -= 80; if (petals[i * 3 + a] - o < -40) petals[i * 3 + a] += 80; }
   }
-  petalGeo.attributes.position.needsUpdate = true;
+  flutter(t);
   for (let i = 0; i < MOTE_N; i++) {
     motes[i * 3 + 1] += (0.35 + (i % 5) * 0.12) * dt; motes[i * 3] += Math.sin(t * 0.7 + i) * 0.25 * dt;
     if (motes[i * 3 + 1] > py + 14) motes[i * 3 + 1] = py - 1;
@@ -619,8 +619,9 @@ function stoneLantern(x, z, s) {
   mesh(new T.CylinderGeometry(0.34, 0.42, 0.3, 8), st, 0, 0.15, 0, g);
   mesh(new T.CylinderGeometry(0.1, 0.13, 0.9, 6), st, 0, 0.75, 0, g);
   mesh(new T.BoxGeometry(0.5, 0.42, 0.5), st, 0, 1.4, 0, g);
-  mesh(new T.BoxGeometry(0.32, 0.26, 0.52), new T.MeshBasicMaterial({ color: 0xffc070 }), 0, 1.4, 0, g, false);
+
   mesh(new T.ConeGeometry(0.58, 0.4, 4), st, 0, 1.8, 0, g).rotation.y = Math.PI / 4;
+  carveLantern(g,st);
   addCircle(x, z, 0.4 * s);
   g.userData.masonry=true;
 }
@@ -703,9 +704,9 @@ function gravestone(x, z) {
 }
 function crystal(color, s) {
   const g = new T.Group();
-  const m = mesh(new T.OctahedronGeometry(0.42 * s, 0), new T.MeshBasicMaterial({ color: new T.Color(color).multiplyScalar(2.4) }), 0, 0, 0, g, false); m.scale.y = 1.7;
+  cutGem(g,color,s);
   const gl = new T.Sprite(new T.SpriteMaterial({ map: SOFT, color, transparent: true, blending: T.AdditiveBlending, depthWrite: false, opacity: 0.48 }));
-  gl.scale.set(3.4 * s, 3.4 * s, 1); g.add(gl); scene.add(g); return g;
+  gl.scale.set(2.4 * s, 2.4 * s, 1); g.add(gl); scene.add(g); return g;
 }
 const MIST = [];
 function mist(cx, cz, r, n, op) {
@@ -906,18 +907,25 @@ const MEMORY = [
 const memMeshes = [];
 (function secret() {
   const cx = -72, cz = -38, y = heightAt(cx, cz);
-  for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28; const m = mesh(new T.BoxGeometry(0.9, 2.6, 0.7), M(0x6e6578), cx + Math.cos(a) * 5, heightAt(cx + Math.cos(a) * 5, cz + Math.sin(a) * 5) + 1.2, cz + Math.sin(a) * 5); m.rotation.y = -a; addCircle(cx + Math.cos(a) * 5, cz + Math.sin(a) * 5, 0.6); }
+  for (let i = 0; i < 5; i++) { const a = i / 5 * 6.28; const m = mesh(new T.BoxGeometry(0.9, 2.6, 0.7), M(0x6e6578), cx + Math.cos(a) * 5, heightAt(cx + Math.cos(a) * 5, cz + Math.sin(a) * 5) + 1.2, cz + Math.sin(a) * 5); m.rotation.y = -a;
+    m.userData.masonry=true;
+    for(const dy of [-1.03,.97,1.29])
+      mesh(new T.BoxGeometry(1.05,.145,.87),M(0x5b5063),0,dy,0,m);
+    mesh(new T.CylinderGeometry(.14,.76,.36,4),M(0x50495e),0,1.49,0,m).rotation.y=.785;
+    for(const side of [-1,1]){
+      mesh(new T.BoxGeometry(.23,.23,.045),M(0xc69256),0,.39,side*.356,m).rotation.z=.785;
+      mesh(new T.BoxGeometry(.06,.53,.05),M(0x43384a),0,-.145,side*.356,m);
+    }
+    addCircle(cx + Math.cos(a) * 5, cz + Math.sin(a) * 5, 0.6); }
   stoneLantern(cx + 2.4, cz + 2.2);
   const ch = new T.Group(); ch.position.set(cx - 2.5, y, cz - 1.5); scene.add(ch);
-  mesh(new T.BoxGeometry(1.3, 0.7, 0.8), M(0x5b3a2a), 0, 0.35, 0, ch);
-  mesh(new T.CylinderGeometry(0.4, 0.4, 1.3, 8), M(0x6a4636), 0, 0.7, 0, ch).rotation.z = Math.PI / 2;
-  mesh(new T.BoxGeometry(0.2, 0.25, 0.1), M(0xe8b85c), 0, 0.5, 0.42, ch, false);
+  fitReliquary(ch);
   ch.userData.opened = false; ST_chest = ch;
   MEMORY.forEach(m => {
-    const c = crystal(0x52d6c8, 0.9); c.position.set(m.x, heightAt(m.x, m.z) + 1.3, m.z); m.mesh = c; memMeshes.push(c);
+    const c = crystal(0x52d6c8, 0.9); c.position.set(m.x, heightAt(m.x, m.z) + 1.3, m.z); m.mesh = c; c.userData.restY=c.position.y; memMeshes.push(c);
     addInter({ id: m.id, x: m.x, z: m.z, r: 2.8, label: () => 'Touch the memory stone', can: () => G.state === 'play' && !ST.mem[m.id], act: () => { ST.mem[m.id] = true; m.mesh.visible = false; say([m.text]); applyUps(); P.hp = P.maxHp; saveGame(); toast('MEMORY RECALLED', 'Max health +15'); SFX.pick(); } });
   });
-  addInter({ id: 'chest', x: cx - 2.5, z: cz - 1.5, r: 2.6, label: () => "Open the master's chest", can: () => G.state === 'play' && !ST.chest, act: () => { ST.chest = true; applyUps(); ST_chest.children[2].visible = false; say([['Master’s sash', 'A faded red sash, folded with care. Under it, a note: "For Ren, when he stops running."']]); toast("MASTER'S SASH", 'Damage +15%'); SFX.pick(); saveGame(); } });
+  addInter({ id: 'chest', x: cx - 2.5, z: cz - 1.5, r: 2.6, label: () => "Open the master's chest", can: () => G.state === 'play' && !ST.chest, act: () => { ST.chest = true; applyUps(); openReliquary(ST_chest); say([['Master’s sash', 'A faded red sash, folded with care. Under it, a note: "For Ren, when he stops running."']]); toast("MASTER'S SASH", 'Damage +15%'); SFX.pick(); saveGame(); } });
   mist(cx, cz, 10, 3, 0.14);
 })();
 
@@ -2477,7 +2485,7 @@ function pauseGame(on) {
 (function syncWorld() {
   if (ST.gateOpen) { GATE.visible = false; const i = COL.b.indexOf(GATE_BOX); if (i >= 0) COL.b.splice(i, 1); }
   MEMORY.forEach(m => { if (ST.mem[m.id]) m.mesh.visible = false; });
-  if (ST.chest && ST_chest) ST_chest.children[2].visible = false;
+  if (ST.chest && ST_chest) openReliquary(ST_chest,true);
   for (const c of ENC) if (ST.cleared[c.id] && c.shard && !ST.shardTaken[c.shard]) spawnShard(c.shard, c.x, c.z);
 })();
 /* ===== Post-processing: bloom, grade, radial blur, chroma kick, with safe fallback ===== */
@@ -2486,13 +2494,13 @@ try { const g = localStorage.getItem('hb_gfx'); if (g === 'std') POST.want = fal
 const _ce = console.error;
 console.error = function () { try { const m = String(arguments[0] || ''); if (/shader|WebGLProgram|FRAMEBUFFER|GL_INVALID/i.test(m)) POST.shaderErr = true; } catch (e) {} return _ce.apply(console, arguments); };
 const GRADE_SHADER = {
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uExp: { value: 1.08 }, uVig: { value: 0.29 }, uGrain: { value: 0.003 }, uCA: { value: 0 }, uBlur: { value: 0 }, uSat: { value: 1.08 }, uCont: { value: 1.06 }, uShadow: { value: new T.Vector3(0.0, 0.05, 0.1) }, uHigh: { value: new T.Vector3(0.1, 0.05, 0.0) }, uHurt: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uExp: { value: 1.08 }, uVig: { value: 0.19 }, uGrain: { value: 0.001 }, uCA: { value: 0 }, uBlur: { value: 0 }, uSat: { value: 1.08 }, uCont: { value: 1.06 }, uShadow: { value: new T.Vector3(0.0, 0.05, 0.1) }, uHigh: { value: new T.Vector3(0.1, 0.05, 0.0) }, uHurt: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
   fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime,uExp,uVig,uGrain,uCA,uBlur,uSat,uCont,uHurt; uniform vec3 uShadow,uHigh; varying vec2 vUv;
 vec3 aces(vec3 x){ const float a=2.51,b=.03,c=2.43,d=.59,e=.14; return clamp((x*(a*x+b))/(x*(c*x+d)+e),0.,1.); }
 float hash(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
 void main(){
-  vec2 d=vUv-.5; float r=length(d); float ca=uCA+r*r*.0012; vec3 col;
+  vec2 d=vUv-.5; float r=length(d); float ca=uCA; vec3 col;
   if(uBlur>.002){
     vec3 acc=vec3(0.);
     for(int i=0;i<7;i++){ float s=1.-uBlur*float(i)/7.*.10; acc+=texture2D(tDiffuse,.5+d*s).rgb; }
@@ -2500,15 +2508,21 @@ void main(){
   } else {
     col=vec3(texture2D(tDiffuse,.5+d*(1.+ca)).r,texture2D(tDiffuse,vUv).g,texture2D(tDiffuse,.5+d*(1.-ca)).b);
   }
-  col*=uExp; col=aces(col);
-  float l=dot(col,vec3(.2126,.7152,.0722));
-  col+=uShadow*(1.-l)*(1.-l)*.5+uHigh*l*l*.6;
-  col=mix(vec3(l),col,uSat*(1.-uHurt*.55));
-  col=(col-.5)*uCont+.5;
+  // Grade in linear light. Blend luminance and channel curves to retain hue.
+  vec3 lum=vec3(.2126,.7152,.0722);
+  col=max(col*uExp,vec3(0.));
+  float y=dot(col,lum);
+  vec3 mapped=mix(aces(col),col*aces(vec3(y))/max(.0001,y),.27);
+  float l=dot(mapped,lum);
+  col=mix(vec3(l),mapped,uSat*(1.-uHurt*.55));
+  col*=mix(uShadow,uHigh,smoothstep(.015,.76,l));
+  col=pow(max(col,vec3(0.)),vec3(uCont))+.003;
+  col=mix(col,vec3(dot(lum,col)),.18*smoothstep(.78,1.4,max(col.r,max(col.g,col.b))));
   col.r+=uHurt*.07*(1.-l);
   col*=1.-uVig*smoothstep(.28,.92,r*1.35);
   col+=(hash(vUv*vec2(1920.,1080.)+fract(uTime)*91.7)-.5)*uGrain;
-  col=pow(max(col,0.),vec3(1./2.2));
+  col=max(col,vec3(0.));
+  col=mix(col*12.92,1.055*pow(col,vec3(1./2.4))-.055,step(vec3(.0031308),col));
   gl_FragColor=vec4(col,1.);
 }`
 };
@@ -2567,8 +2581,13 @@ function renderFrame(dt) {
   const dodgeB = P.state === 'dodge' ? 0.21 : 0, ultB = P.state === 'ult' ? 0.14 : 0;
   u.uTime.value = G.time; u.uCA.value = POST.ca; u.uBlur.value = Math.max(POST.blur, dodgeB, ultB);
   const hpf = P.maxHp ? P.hp / P.maxHp : 1; u.uHurt.value = damp(u.uHurt.value, hpf < 0.3 && !P.dead ? (0.3 - hpf) / 0.3 : (P.dead ? 1 : 0), 5, dt);
-  u.uShadow.value.set(0.0 + cor * 0.0, 0.05 + cor * 0.08, 0.1 + cor * 0.06); u.uHigh.value.set(0.1 - cor * 0.08, 0.05 + cor * 0.02, 0.0 + cor * 0.04);
-  POST.bloom.strength = 0.31 + (P.state === 'ult' ? 0.5 : 0) + G.flashT * 0.5 + dawn * 0.25;
+  const cold=Math.max(cor,art.rainLevel*.72)*(1-dawn);
+  u.uExp.value=1.04+cold*.17-dawn*.08;
+  u.uSat.value=.98-.06*cold;
+  u.uCont.value=.975;
+  u.uShadow.value.set(.88-.07*cold,.985+.06*cold,1.13+.07*cold);
+  u.uHigh.value.set(1.055-.09*cold,1.0,.93+.12*cold);
+  POST.bloom.strength=.24+(P.state==='ult'?.35:0)+G.flashT*.32+dawn*.13;
   try { POST.composer.render(dt); } catch (e) { console.warn('Post render failed, falling back.', e && e.message); disablePost(); renderer.render(scene, camera); return; }
   POST.frames++;
   if (POST.frames <= 4) { if (!sampleOk()) POST.bad++; if (POST.frames === 4 && POST.bad >= 3) { console.warn('Post output was black, falling back to standard rendering.'); setGfx(false); try { localStorage.setItem('hb_gfx', 'std'); } catch (e) {} } }
@@ -2676,6 +2695,11 @@ function updateAmbience(dt) {
   G.flashT = Math.max(0, G.flashT - dt * 2.2); $('flash').style.opacity = G.flashT;
 }
 function updateWorldFx(dt) {
+  nearbyDetails();
+  if(ST_chest?.userData.opened){
+    const lid=ST_chest.userData.lid;
+    lid.rotation.x=damp(lid.rotation.x,-1.96,8,dt);
+  }
   const t = G.time;
   for (const sh of swayShaders) sh.uniforms.uTime.value = t;
   sky.material.uniforms.uTime.value = t; if (WATER_MAT) { WATER_MAT.uniforms.uTime.value = t; WATER_MAT.uniforms.uCor.value = cor; }
@@ -2685,7 +2709,7 @@ function updateWorldFx(dt) {
   if (GATE) { GATE.material.uniforms.shards.value.set(+!!ST.shardTaken.court,+!!ST.shardTaken.grave); GATE.userData.mat.uniforms.uTime.value = t; if (G.gateFade > 0) { G.gateFade = Math.max(0, G.gateFade - dt * 0.8); GATE.userData.mat.uniforms.uA.value = G.gateFade; if (G.gateFade <= 0) GATE.visible = false; } }
   if (GATE2 && GATE2.visible) GATE2.userData.mat.uniforms.uTime.value = t;
   if (BELL) { const pulse = ST.bossDead ? 0.3 : 0.55 + Math.sin(t * 2) * 0.25; BELL.glow.material.opacity = pulse; BELL.bellG.rotation.z = Math.sin(t * 0.9) * (ST.bossDead ? 0 : 0.03); }
-  for (const m of memMeshes) m.position.y += Math.sin(t * 2 + m.position.x) * 0.002;
+  for (const m of memMeshes) m.position.y = m.userData.restY + Math.sin(t * 2 + m.position.x)*.094;
   updateAmbient(dt, P.x, P.y, P.z); updateParticles(dt); updateFxRings(dt);
   for (const d of DECALS) if (d.used && d.m.visible) d.m.rotation.y += 0;
 }
@@ -2765,7 +2789,7 @@ function frame(now) {
 }
 /* ===== Boot & buttons ===== */
 function boot() {
-  bakeStonework();prepareArt();campLights();
+  finishGlass();art.groundAO=groundShade();bakeStonework();prepareArt();campLights();
   const hudEl = document.querySelector('.hud');
   camera.position.set(0, 14, 96); camera.lookAt(0, 8, 40);
   P.x = 0; P.z = 66; P.y = surface(0, 66); P.yaw = Math.PI;

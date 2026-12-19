@@ -1,6 +1,6 @@
 'use strict';
 // Procedural surfaces are generated once, independently of encounter randomness.
-const art = {materials:{}, patches:[], shadows:[], rain:null, quality:2, rainLevel:0, lastCell:''};
+const art = {wet:{value:0},materials:{}, patches:[], shadows:[], rain:null, quality:2, rainLevel:0, lastCell:''};
 const detailLevels=[['Low',20,512],['Medium',30,1024],['High',42,2048],['Ultra',60,2048]];
 function painted(type){
   if(art.materials[type])return art.materials[type];
@@ -123,7 +123,7 @@ function prepareArt(){
 function renderAtmosphere(dt){
   const t=G.time,wet=sstep(36,17,Math.hypot(P.x-52,P.z-6))*(ST.shardTaken.grave ? .16 : 1);
   art.rainLevel=damp(art.rainLevel,wet,1.2,dt);
-  const storm=art.rainLevel;
+  const storm=art.rainLevel;art.wet.value=storm;
   const balance=Math.max(sstep(.12,.58,cor),storm*.84);
   sun.color.copy(art.warm).lerp(art.sunTint,balance);
   heroLight.color.copy(art.skin).lerp(art.ice,balance);

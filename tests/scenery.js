@@ -19,6 +19,11 @@
     check(seal.shards.value[side==='court'?'x':'y']===0 && seal.shards.value[side==='court'?'y':'x']===1,'Independent gate lights');
     ST.shardTaken[side]=true;
   }
+  check(ST_chest.userData.opened&&ST_chest.userData.lid.rotation.x<-1.8,'Chest lid after collection');
+  openReliquary(ST_chest,true);
+  check(ST_chest.userData.lid.rotation.x===-1.96,'Chest restored open');
+  check(memMeshes.every(m=>Math.abs(m.position.y-m.userData.restY)<.1),'Memory stone drift');
+  check(art.groundAO?.isTexture&&petalPts.isInstancedMesh,'Terrain shading and dimensional petals');
   const mantle=heroRig.obj.getObjectByName('RenMantle');
   check(mantle?.parent.name==='chest','Mantle attachment');
   const pos=mantle.geometry.attributes.position;
