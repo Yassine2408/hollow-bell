@@ -47,6 +47,12 @@ print(ev("G.state==='play'&&(hit.KeyE=true,step(.033)),G.state"))
 assert ev("G.state==='shrine'")
 ev("buyUp(1),buyUp(1),buyUp(0),closeShrine()")
 route("28,40;34,-10,800;33,-24;61,-26,600,true;null,null,45;60,-14;58,-6;52,6,850;null,null,70;52,6,800;null,null,70;52,6,800;null,null,60")
+# The controller stops at the centre between waves. Hit stop and slow
+# motion can stretch the two-second spawn delay beyond 70 simulation ticks.
+for _ in range(4):
+    if ev("ST.shards===2 || P.dead"):
+        break
+    route("52,6,850;null,null,90")
 assert ev("ST.shards===2 && ST.mem.m2"), "Eastern shard or memory missing"
 route("0,22;0,-4;0,-14,300,true;null,null,60;0,-48,500;null,null,15")
 route("0,-65,1400")
