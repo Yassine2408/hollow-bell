@@ -76,5 +76,13 @@
   check(!$('warning').hidden&&$('warning').classList.contains('gold'),'Dodge indicator');
   threat.atk=ATK.swipe;combatReadout();
   check(!$('warning').classList.contains('gold'),'Guard indicator');
+  const savedCam=camPos.clone(),before=clearFraction;
+  clearFraction=1;camPos.set(180,4,186);
+  COL.b.push({x0:179,x1:181,z0:182,z1:183});
+  const close=avoidWalls(180,2,180,.016).z;
+  COL.b.pop();
+  const release=avoidWalls(180,2,180,.016).z;
+  check(close<182&&close>181&&release>close&&release<183,'Wall clearance and smooth release');
+  camPos.copy(savedCam);clearFraction=before;
   return true;
 }

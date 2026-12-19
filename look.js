@@ -117,6 +117,10 @@ function prepareArt(){
   rainGeo.setAttribute('position',new T.BufferAttribute(new Float32Array(420*6),3));
   art.rain=new T.LineSegments(rainGeo,new T.LineBasicMaterial({color:0xc9e6ff,transparent:true,depthWrite:false}));
   art.rain.frustumCulled=false;scene.add(art.rain);
+  art.rings=new T.InstancedMesh(new T.RingGeometry(.89,1,14).rotateX(-Math.PI/2),
+    new T.MeshBasicMaterial({color:0xbaeaff,transparent:true,depthWrite:false,side:T.DoubleSide}),64);
+  art.drop=new T.Object3D();
+  art.rings.frustumCulled=false;scene.add(art.rings);
   art.sunTint=new T.Color(0xa0c8d0);art.warm=new T.Color(0xffb078);
   art.ice=new T.Color(0x8fe8e0);art.skin=new T.Color(0xffd2a8);
 }
@@ -129,6 +133,23 @@ function renderAtmosphere(dt){
   heroLight.color.copy(art.skin).lerp(art.ice,balance);
   scene.fog.density=.0078+.009*storm+.003*cor;
   art.rain.visible=storm>.018&&art.quality>0;
+  art.rings.visible=art.rain.visible&&art.quality>=2;
+  if(art.rings.visible){
+    const d=art.drop;
+    art.rings.material.opacity=.28*storm;
+    for(let i=0;i<64;i++){
+      // Hash world cells so existing ripples stay put as the camera moves.
+      const u=Math.floor(P.x/2)+i%8-4,v=Math.floor(P.z/2)+Math.floor(i/8)-4;
+      const seed=u*13.319+v*7.713,tick=t*1.75+seed,cycle=Math.floor(tick),phase=tick-cycle;
+      const a=cycle*.731+seed*.314,b=cycle*.393+seed*.797;
+      const x=2*(u+a-Math.floor(a)),z=2*(v+b-Math.floor(b));
+      const r=.16*phase;
+      d.scale.set(r,1,r);
+      d.position.set(x,surface(x,z)+.025,z);
+      d.updateMatrix();art.rings.setMatrixAt(i,d.matrix);
+    }
+    art.rings.instanceMatrix.needsUpdate=true;
+  }
   if(art.rain.visible){
     const p=art.rain.geometry.attributes.position;
     art.rain.material.opacity=.32*storm;
@@ -143,6 +164,8 @@ function renderAtmosphere(dt){
   let n=0;
   function contact(x,z,s){
     const m=art.shadows[n++];m.visible=true;
+    const dx=surface(x+.28,z)-surface(x-.28,z),dz=surface(x,z+.28)-surface(x,z-.28);
+    m.rotation.set(-Math.atan2(dz,.56),0,Math.atan2(dx,.56));
     m.position.set(x,surface(x,z)+.048,z);m.scale.set(s*1.83,1,s*1.42);
   }
   if(G.state!=='title')contact(P.x,P.z,1);

@@ -75,3 +75,33 @@
 #abil .ab em{background:#0006}
 @media(max-width:700px){#abil{left:57%;transform:translateX(-50%) scale(.69);gap:3px}}
 @media(max-width:395px){#abil{left:61%;transform:translateX(-50%) scale(.57)}}
+
+/* Reserve separate rows for target health, stance and actions. */
+#balance,#balance.solo{bottom:calc(3vh + 72px)}
+#boss{bottom:calc(3vh + 85px)}
+#vital{font:600 11px system-ui;letter-spacing:.04em;color:#fff3dd}
+#tl.danger #vital{color:#ffa583}
+#tl.danger #hpbar{box-shadow:0 0 10px #ef493a99}
+#abil .ab{display:grid;grid-template-columns:auto auto;grid-template-rows:27px 16px;gap:3px 5px;justify-items:center;height:60px;align-content:center;width:clamp(82px,7.5vw,98px)}
+#abil .ab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-linejoin:round;stroke-linecap:round;stroke-width:1.6;color:#a5e5df;z-index:1}
+#abil .ab.lock svg{color:#ac9fb4}
+#abil .ab.charged svg{color:#ffe398}
+#abil .ab b{grid-column:1/-1;letter-spacing:0;font:500 clamp(10px,.84vw,12px)/1 system-ui}
+@media(max-width:830px){
+ #abil{transform-origin:bottom center;transform:translateX(-50%) scale(.78);left:55%}
+ #balance,#balance.solo{bottom:calc(3vh + 57px)}
+ #boss{bottom:calc(3vh + 70px)}
+}
+@media(max-width:600px){
+ #abil{left:59%;transform:translateX(-50%) scale(.72)}
+ #abil .ab{width:14vw;grid-template-columns:1fr;grid-template-rows:24px 18px}
+ #abil .ab svg{grid-row:1}
+ #abil .ab b{display:none}
+ #vital{font-size:9px}
+ #tl .lbl{letter-spacing:.04em}
+}
+@media(max-width:600px){
+ #balance,#balance.solo{left:60%;width:36vw}
+ #balance span{right:calc(100% + 5px);letter-spacing:.06em;font-size:9px}
+ #mm{width:20vw;height:20vw;left:2vw}
+}

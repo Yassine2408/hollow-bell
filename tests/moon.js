@@ -14,6 +14,8 @@
   const flank=new Enemy('monk',0,10,{hpMul:10});
   G.lockTarget=target;
   press('KeyF');frames(4);press('KeyX');frames(5);
+  updateTrails(.02);
+  check(TR.hR.pts.some(p=>p.base&&Number.isFinite(p.base.x)),'Blade trail follows sword');
   check(P.z<9&&P.z>6&&target.hp===target.maxHp-16,'Dash distance and single strike');
   check(moon.charge>2&&moon.step>0,'Shadow Step charge');
   frames(14);check(P.mv==='spin','Buffered Moonfall');

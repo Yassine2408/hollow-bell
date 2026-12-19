@@ -20,17 +20,41 @@ function projectWarning(m){
   }
   a.needsUpdate=true;
 }
-function avoidWalls(x,y,z){
-  const dx=camPos.x-x,dz=camPos.z-z;
-  const nearby=COL.c.filter(c=>Math.abs(c.x-x)<8+c.r&&Math.abs(c.z-z)<8+c.r&&!(c.x===0&&c.z===60));
-  for(let i=4;i<=24;i++){
-    const u=i/24,px=x+dx*u,pz=z+dz*u;
-    if(nearby.some(c=>(px-c.x)**2+(pz-c.z)**2<(c.r+.22)**2)||
-       COL.b.some(b=>px>b.x0-.2&&px<b.x1+.2&&pz>b.z0-.2&&pz<b.z1+.2)){
-      const v=Math.max(.29,u-.06);
-      camPos.set(x+dx*v,Math.max(y+1,camPos.y),z+dz*v);break;
-    }
+// Keep the free camera spring independent from contact with walls.
+// Sweep the full segment, shorten immediately and ease out once clear.
+let clearFraction=1;
+const safeCam=new THREE.Vector3();
+function avoidWalls(x,y,z,dt){
+  const dx=camPos.x-x,dz=camPos.z-z,len=Math.hypot(dx,dz);
+  if(len<.001)return safeCam.copy(camPos);
+  const ux=dx/len,uz=dz/len;
+  let reach=len;
+  for(const c of COL.c){
+    if(c.x===0&&c.z===60||c.low)continue;
+    const a=c.x-x,b=c.z-z,r=c.r+.18;
+    if(Math.abs(a)>len+r||Math.abs(b)>len+r)continue;
+    const along=a*ux+b*uz,cross=a*uz-b*ux;
+    if(along<=0||Math.abs(cross)>=r)continue;
+    reach=Math.min(reach,along-Math.sqrt(r*r-cross*cross));
   }
+  for(const box of COL.b){
+    let lo=0,hi=len;
+    for(const [v,p,min,max] of [[ux,x,box.x0,box.x1],[uz,z,box.z0,box.z1]]){
+      if(Math.abs(v)<1e-6){
+        if(p<min-.18||p>max+.18){hi=-1;break}
+      }else{
+        const a=(min-.18-p)/v,b=(max+.18-p)/v;
+        lo=Math.max(lo,Math.min(a,b));hi=Math.min(hi,Math.max(a,b));
+      }
+    }
+    if(lo<=hi)reach=Math.min(reach,lo);
+  }
+  const wanted=clamp(reach/len,.07,1);
+  clearFraction=Math.min(wanted,damp(clearFraction,wanted,6.8,dt));
+  const lift=1-sstep(.08,.58,clearFraction);
+  safeCam.set(x+dx*clearFraction,Math.max(camPos.y,y+lift*2.25),z+dz*clearFraction);
+  safeCam.y=Math.max(safeCam.y,surface(safeCam.x,safeCam.z)+.55);
+  return safeCam;
 }
 function specialShot(dt){
   if(G.state==='title'){
@@ -104,6 +128,7 @@ function dress(r,boss){
   sheath.rotation.x=1.23;sheath.rotation.z=.16;
   part(sheath,new T.CylinderGeometry(.075,.075,.09,8),gold,0,.77,0);
   if(r.blade){
+    if(!boss&&r.tip)r.tip.position.set(.205,2.02,.018);
     const w=r.blade;
     w.geometry=new T.CylinderGeometry(.012,.063,1.62,5).translate(0,1.14,0);
     w.material=M(0xe1edff);w.children.filter(c=>c.isMesh).forEach(c=>c.visible=false);

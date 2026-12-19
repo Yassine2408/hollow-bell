@@ -241,7 +241,7 @@ function zoneAt(x, z, pad) {
   return null;
 }
 const COL = { c: [], b: [] };
-const addCircle = (x, z, r) => COL.c.push({ x, z, r });
+const addCircle = (x, z, r, low=false) => COL.c.push({ x, z, r, low });
 const addBox = (x0, x1, z0, z1) => COL.b.push({ x0, x1, z0, z1 });
 const WORLD_R = 88;
 function resolveMove(p, rad) {
@@ -508,7 +508,7 @@ function freeSpot(x, z, pad) {
     const s = rr(0.5, 2.1); k++;
     rocks.push(mtx(x, o.h + s * 0.25, z, s, s * rr(0.5, 0.9), s * rr(0.8, 1.1), rr(0, 6)));
     rockC.push(hslc(0.74, 0.12, rr(0.25, 0.4)));
-    if (s > 1.1) addCircle(x, z, s * 0.8);
+    if (s > 1.1) addCircle(x, z, s * 0.8, true);
   }
   const trunkM = M(0x5b3a2a), deadM = M(0x3a2c34);
   makeInst(new T.CylinderGeometry(0.22, 0.4, 5, 6), trunkM, cedarT, true);
@@ -699,7 +699,7 @@ function gravestone(x, z) {
   const y = heightAt(x, z), s = rr(0.8, 1.3), st = M(0x7f7886);
   const b = mesh(new T.BoxGeometry(0.7 * s, 1.1 * s, 0.22), st, x, y + 0.5 * s, z); b.rotation.set(rr(-0.15, 0.15), rr(0, 6), rr(-0.2, 0.2));
   const c = mesh(new T.CylinderGeometry(0.35 * s, 0.35 * s, 0.22, 8), st, 0, 0.55 * s, 0, b); c.rotation.x = Math.PI / 2;
-  addCircle(x, z, 0.4);
+  addCircle(x, z, 0.4, true);
   b.userData.masonry=true;
 }
 function crystal(color, s) {
@@ -2157,13 +2157,29 @@ class Trail {
   }
   update(dt, active, width, life) {
     const node = this.node();
-    if (active && node) { node.getWorldPosition(this.v); this.pts.unshift({ x: this.v.x, y: this.v.y, z: this.v.z, age: 0 }); if (this.pts.length > this.n) this.pts.pop(); }
+    if(active&&node){
+      node.getWorldPosition(this.v);
+      const prev=this.pts[0];
+      if(prev&&(prev.age>.08||this.v.distanceToSquared(prev)>9))this.pts.length=0;
+      const point={x:this.v.x,y:this.v.y,z:this.v.z,age:0};
+      if(node===heroRig.tip&&heroRig.blade){
+        const root=this.v.set(.04,.47,.018).applyMatrix4(heroRig.blade.matrixWorld);
+        point.base={x:root.x,y:root.y,z:root.z};
+      }
+      if(!prev||!this.pts.length||this.v.copy(point).distanceToSquared(prev)>.00015)this.pts.unshift(point);
+      if(this.pts.length>this.n)this.pts.pop();
+    }
     for (const p of this.pts) p.age += dt;
     while (this.pts.length && this.pts[this.pts.length - 1].age > life) this.pts.pop();
     const m = this.pts.length; if (m < 2) { this.mesh.visible = false; return; }
     this.mesh.visible = true;
     for (let i = 0; i < this.n; i++) {
       const p = this.pts[Math.min(i, m - 1)], q = this.pts[Math.min(i + 1, m - 1)];
+      if(p.base){
+        const a=clamp(1-p.age/life,0,1),k=a*(width>.12?.85:.61);
+        this.pos.set([p.x,p.y,p.z,lerp(p.x,p.base.x,k),lerp(p.y,p.base.y,k),lerp(p.z,p.base.z,k)],i*6);
+        this.al[i*2]=a*.87;this.al[i*2+1]=a*.035;continue;
+      }
       let dx = p.x - q.x, dy = p.y - q.y, dz = p.z - q.z;
       const vx = camera.position.x - p.x, vy = camera.position.y - p.y, vz = camera.position.z - p.z;
       let sx = dy * vz - dz * vy, sy = dz * vx - dx * vz, sz = dx * vy - dy * vx; const l = Math.hypot(sx, sy, sz) || 1; const taper=width*Math.pow(Math.max(0,1-i/m), .75);
@@ -2237,12 +2253,12 @@ function drawMinimap() {
 }
 const wpEl = $('wp');
 function updateWaypoint() {
-  const ot = objTarget(); if (!ot || G.state !== 'play') { wpEl.style.display = 'none'; return; }
+  const ot = objTarget(); if (!ot || G.lockTarget || G.state !== 'play') { wpEl.style.display = 'none'; return; }
   const d = Math.hypot(ot[0] - P.x, ot[1] - P.z); if (d < 7) { wpEl.style.display = 'none'; return; }
   _dv.set(ot[0], surface(ot[0], ot[1]) + 3.5, ot[1]).project(camera);
   let x = _dv.x, y = _dv.y; if (_dv.z > 1) { x = -x; y = -1; }
   x = clamp(x, -0.8, 0.78); y = clamp(y, -0.8, 0.72);
-  wpEl.style.display = 'block'; wpEl.style.left = ((x * 0.5 + 0.5) * 100) + '%'; wpEl.style.top = ((-y * 0.5 + 0.5) * 100) + '%';
+  wpEl.style.display = 'block'; wpEl.style.left = clamp((x * .5 + .5)*innerWidth,76,innerWidth-76)+'px'; wpEl.style.top = ((-y * 0.5 + 0.5) * 100) + '%';
   wpEl.lastChild.textContent = ot[2] + ' · ' + Math.round(d) + 'm';
 }
 /* ---- cinematic bars ---- */
@@ -2595,7 +2611,7 @@ function renderFrame(dt) {
 }
 /* ===== Camera, HUD, interaction, main loop ===== */
 const camPos = new T.Vector3(0, 6, 80), camLook = new T.Vector3(0, 3, 60);
-let camShot = 0, fovKick = 0;
+let cameraRange=.93, fovKick=0, aimHeight=0;
 function updateCamera(dt) {
   if (specialShot(dt)) return;
   if (G.state === 'intro' || G.state === 'cine') return;
@@ -2613,18 +2629,30 @@ function updateCamera(dt) {
     const want = Math.atan2(lt.x - P.x, lt.z - P.z); camYaw = dampAng(camYaw, want, 5, dt); camPitch = damp(camPitch, 0.3, 3, dt);
   }
   const tx = P.x, ty = P.y + 1.55, tz = P.z;
-  const cp = Math.cos(camPitch), dist = camDist * (P.state === 'ult' ? 1.22 : P.combatT>0 || lt ? 1.1 : .93);
-  const ix = tx - Math.sin(camYaw) * cp * dist + Math.cos(camYaw) * 0.7, iy = ty + Math.sin(camPitch) * dist, iz = tz - Math.cos(camYaw) * cp * dist - Math.sin(camYaw) * 0.7;
+  const targetRange=P.state==='ult'?1.22:(P.combatT>0||lt?1.1:.93);
+  cameraRange=damp(cameraRange,targetRange,targetRange>cameraRange?8:3.8,dt);
+  const cp=Math.cos(camPitch),dist=camDist*cameraRange;
+  // Orbit off the attack line without changing movement or parry directions.
+  const close=lt&&!lt.dead?(1-sstep(2,9,Math.hypot(lt.x-tx,lt.z-tz))):0;
+  const viewYaw=camYaw-.76*close, horizontal=cp*dist;
+  const ix=tx-Math.sin(viewYaw)*horizontal+Math.cos(viewYaw)*.7;
+  const iz=tz-Math.cos(viewYaw)*horizontal-Math.sin(viewYaw)*.7;
+  const iy=ty+Math.sin(camPitch)*dist+1.05*close;
   const gy = surface(ix, iz) + 0.8;
   camPos.x = damp(camPos.x, ix, 14, dt); camPos.y = damp(camPos.y, Math.max(iy, gy), 14, dt); camPos.z = damp(camPos.z, iz, 14, dt);
   if (camPos.y < gy) camPos.y = gy;
   G.shake *= Math.exp(-11 * dt);
-  avoidWalls(tx,ty,tz);
-  camera.position.set(camPos.x + rand(-1, 1) * G.shake, camPos.y + rand(-1, 1) * G.shake, camPos.z + rand(-1, 1) * G.shake);
-  camLook.set(tx - Math.cos(camYaw) * 0.5 + Math.sin(camYaw) * 2, ty + 0.1, tz + Math.sin(camYaw) * 0.5 + Math.cos(camYaw) * 2);
+  const safe=avoidWalls(tx,ty,tz,dt);
+  camera.position.set(safe.x+rand(-1,1)*G.shake,safe.y+rand(-1,1)*G.shake,safe.z+rand(-1,1)*G.shake);
+  const focus=lt&&!lt.dead?clamp((lt.y+lt.sc*1.4-ty)*.44,-.55,1):0;
+  aimHeight=damp(aimHeight,focus,7,dt);
+  const lead=(2-close)*sstep(.09,.72,clearFraction);
+  camLook.set(tx-Math.cos(camYaw)*.25*lead+Math.sin(camYaw)*lead,
+    ty+.1+aimHeight-.63*(1-lead*.5),tz+Math.sin(camYaw)*.25*lead+Math.cos(camYaw)*lead);
   camera.lookAt(camLook);
+  camera.updateMatrixWorld();
   fovKick = damp(fovKick, (P.state === 'dodge' ? 4 : 0) + (P.state === 'ult' ? 6 : 0) + (G.shake > 0.05 ? 2 : 0), 8, dt);
-  const f = 58 + fovKick; if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.updateProjectionMatrix(); }
+  const f = 58 + fovKick + 8*(1-clearFraction); if (Math.abs(camera.fov - f) > 0.01) { camera.fov = f; camera.updateProjectionMatrix(); }
 }
 function toggleLock() {
   if (G.lockTarget) { G.lockTarget = null; SFX.ui(); return; }
@@ -2638,7 +2666,10 @@ function toggleLock() {
 }
 const _lv = new T.Vector3();
 function updateHud(dt) {
-  const hp = P.hp / P.maxHp * 100;
+  const hp=clamp(P.hp/P.maxHp*100,0,100);
+  const vital=Math.ceil(Math.max(0,P.hp))+' / '+P.maxHp;
+  if(setHud('vital',vital))$('vital').textContent=vital;
+  $('tl').classList.toggle('danger',hp<30&&!P.dead);
   $('hpbar').firstChild.nextSibling.style.width = hp + '%'; $('hpbar').firstChild.style.width = hp + '%';
   $('kibar').firstChild.style.width = (P.ki / P.maxKi * 100) + '%';
   const fb = $('furybar'); fb.firstChild.style.width = P.fury + '%'; fb.firstChild.style.filter = P.fury >= 100 ? 'brightness(1.6)' : '';
