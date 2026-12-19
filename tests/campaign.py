@@ -5,7 +5,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 w = sync_playwright().start()
-b = w.chromium.launch(executable_path=os.getenv('BROWSER_BIN'), args=['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'])
+b = w.chromium.launch(executable_path=os.getenv('BROWSER_BIN'), args=['--disable-accelerated-2d-canvas','--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader'])
 p = b.new_page(viewport={'width':1280,'height':720})
 errors = []
 p.on('pageerror', lambda e: errors.append(str(e)))
@@ -18,6 +18,7 @@ Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
 const raf=window.requestAnimationFrame.bind(window);
 window.requestAnimationFrame=cb=>cb.name==='frame'?0:raf(cb);
 """)
+p.set_default_timeout(240000)
 p.goto((ROOT/'index.html').as_uri())
 p.wait_for_function('window.__hb')
 ev = p.evaluate

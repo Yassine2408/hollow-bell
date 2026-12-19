@@ -1,6 +1,24 @@
 // Isolated checks after the victory assertions, in the disposable browser profile.
 () => {
   const check=(value,label)=>{if(!value)throw Error(label)};
+  for(const [x,z] of [[-26,17],[26,14],[0,38],[-67,-25]])check(roadDistance(x,z)<0,"Missing road at "+x+","+z);
+  check(roadDistance(0,-56)>8,"Road through bell arena");
+  const verge=craft.districts.find(d=>d.x===0&&d.z===18).group.children.find(m=>m.isInstancedMesh&&m.geometry.type==="IcosahedronGeometry");
+  const plants=art.patches.find(p=>p.m===verge)?.matrix || verge.instanceMatrix.array;
+  check(plants.length>0 && plants.every((v,i)=>i%16!==14 || v>-17),"Roadside plants in sanctum");
+  for(const [x,z,,X,Z] of PATHS){
+    for(let i=0;i<=20;i++){
+      check(roadDistance(lerp(x,X,i/20),lerp(z,Z,i/20))<0,'Broken road centre');
+    }
+  }
+  const seal=GATE.material.uniforms;
+  check(!GATE.visible&&GATE2.material.uniforms.seal.value===0,'Gate after the finale');
+  for(const side of ['court','grave']){
+    ST.shardTaken[side]=false;
+    updateWorldFx(0);
+    check(seal.shards.value[side==='court'?'x':'y']===0 && seal.shards.value[side==='court'?'y':'x']===1,'Independent gate lights');
+    ST.shardTaken[side]=true;
+  }
   const mantle=heroRig.obj.getObjectByName('RenMantle');
   check(mantle?.parent.name==='chest','Mantle attachment');
   const pos=mantle.geometry.attributes.position;

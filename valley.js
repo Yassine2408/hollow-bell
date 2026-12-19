@@ -125,12 +125,16 @@ function buildValley(){
   // Broken flagstones, moss, wildflowers and loose petals.
   for(let i=0;i<4800;i++){
     const x=rr(-75,75),z=rr(-40,70),t=terrainAt(x,z);
-    if(t.wp>.44||t.wz>.8&&rnd()<.8||Math.hypot(x,z+56)<19)continue;
+    if(t.wp>.44||t.h>9||t.h<-.4||t.wz>.8&&rnd()<.8||Math.hypot(x,z+56)<19||
+       Math.hypot(x,z-22)<7.9||Math.hypot(x+52,z-12)<8.4||Math.hypot(x-52,z-6)<7.9)continue;
     const h=t.h,s=rr(.15,.66);
     push('leaf',i%2?0x537042:0x306049,x,h,z,s*1.65,s*.54,s,rr(0,6));
-    for(let j=0;j<4;j++){
+    for(let j=0;j<2;j++){
       const xx=x+rr(-.42,.42),zz=z+rr(-.42,.42);
-      push('leaf',i%4?0xffb9aa:0xffd363,xx,h+s*.54,zz,.077,.079,.074);
+      const base=heightAt(xx,zz);
+      if(Math.abs(base-h)>.21)continue;
+      push('leaf',0x45703e,xx,base+s*.22,zz,.036,s*.32,.035);
+      push('leaf',i%4?0xffb9aa:0xffd363,xx,base+s*.49,zz,.077,.079,.074);
     }
   }
   for(let i=0;i<520;i++){

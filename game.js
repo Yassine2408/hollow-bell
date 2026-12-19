@@ -396,15 +396,26 @@ const heroLight = new T.PointLight(0xffd2a8, 1.28, 14, 1.6); scene.add(heroLight
     col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
   }
   g.setAttribute('color', new T.BufferAttribute(col, 3)); g.computeVertexNormals();
+  const road=new Float32Array(pos.count);
+  for(let i=0;i<pos.count;i++)road[i]=roadDistance(pos.getX(i),pos.getZ(i));
+  g.setAttribute('road',new T.BufferAttribute(road,1));
+  const paving=pavingMaterial();
   const tm = new T.MeshLambertMaterial({ vertexColors: true });
   tm.onBeforeCompile = sh => {
+    sh.uniforms.paving={value:paving};
     sh.uniforms.uTime = { value: 0 };
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying float vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWP=(modelMatrix*vec4(position,1.)).xyz; vUp=normalize(mat3(modelMatrix)*normal).y;');
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float road; varying float vRoad; varying vec3 vWP; varying float vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRoad=road; vWP=(modelMatrix*vec4(position,1.)).xyz; vUp=normalize(mat3(modelMatrix)*normal).y;');
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vWP; varying float vUp; uniform float uTime;
+varying vec3 vWP; varying float vUp; varying float vRoad; uniform sampler2D paving; uniform float uTime;
 float th(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
 float tn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(th(i),th(i+vec2(1,0)),f.x),mix(th(i+vec2(0,1)),th(i+vec2(1,1)),f.x),f.y); }`).replace('#include <color_fragment>', `#include <color_fragment>
 { float n1=tn(vWP.xz*1.7), n2=tn(vWP.xz*6.3+3.1), n3=tn(vWP.xz*.21);
+  float edge=vRoad+(n1-.5)*.55+(n3-.5)*.9;
+  float path=(1.-smoothstep(-.32,.34,edge))*(1.-smoothstep(37.,41.,vWP.z));
+  vec2 uv=vec2(vWP.x,vWP.z+.078*sin(vWP.x*1.3));
+  vec3 pavers=texture2D(paving,uv/5.).rgb;
+  vec3 slate=mix(vec3(.45,.32,.24),vec3(.235,.28,.34),smoothstep(5.,39.,vWP.x));
+  diffuseColor.rgb=mix(diffuseColor.rgb,slate*pavers*pavers,path*.96);
   diffuseColor.rgb*=.78+.32*n1+.18*n2-.1;
   diffuseColor.rgb*=.9+.2*n3;
   float strat=tn(vec2(vWP.y*3.2,(vWP.x+vWP.z)*.15)); diffuseColor.rgb*=mix(1.,.82+.3*strat,smoothstep(.0,.5,1.-clamp(vUp,0.,1.)));
@@ -719,7 +730,15 @@ function addInter(o) { INTER.push(o); return o; }
     }
   };
   seg(0, 58, 0, 24, 2.3); seg(0, 20, 0, -12, 2.3); seg(-6, 22, -40, 12, 1.8); seg(6, 22, 40, 8, 1.8);
-  makeInst(new T.BoxGeometry(1, 1, 1), M(0xffffff), tiles, false, cols).receiveShadow = true;
+  // Retain the original seeded sequence for the downstream world layout.
+  // Only weathered edge stones remain outside the continuous paved roadway.
+  const edge=[],colors=[];
+  tiles.forEach((m,i)=>{
+    const p=m.elements;
+    if(p[14]>38||roadDistance(p[12],p[14])<.09)return;
+    p[13]-=.036;edge.push(m);colors.push(cols[i]);
+  });
+  makeInst(new T.BoxGeometry(),painted('stone'),edge,false,colors).receiveShadow=true;
 })();
 /* ---- Camp ---- */
 const CAMP_FIRE = { x: 0, z: 60 };
@@ -749,7 +768,7 @@ function updateSignVisibility() {
 }
 (function plaza() {
   const y = heightAt(0, 22);
-  mesh(new T.CylinderGeometry(7, 7.4, 0.3, 24), M(0x9a8e82), 0, y + 0.1, 22, null, false).receiveShadow = true;
+  mesh(new T.CylinderGeometry(7, 7.4, 0.3, 24), pavingMaterial(0x9a8e82,'plaza'), 0, y + 0.1, 22, null, false).receiveShadow = true;
   mesh(new T.TorusGeometry(4.6, 0.1, 6, 40), M(0xe8b85c), 0, y + 0.3, 22, null, false).rotation.x = Math.PI / 2;
   [[-5, 17], [5, 17], [-5, 27], [5, 27]].forEach(p => stoneLantern(p[0], p[1], 1.1));
   // broken statue of the old master at the crossroads
@@ -758,7 +777,7 @@ function updateSignVisibility() {
   mesh(new T.SphereGeometry(0.42, 10, 8), M(0xa89e90), 0.1, y + 3.9, 22);
   mesh(new T.DodecahedronGeometry(0.5, 0), M(0xa89e90), 1.6, y + 0.3, 23);
   addCircle(0, 22, 1.4);
-  banner(-9, 22, 0x6a4a58, 1.57, 3.6);
+  banner(-10, 26, 0x6a4a58, 1.57, 3.6);
   const signStart = scene.children.length;
   // signpost
   const sp = mesh(new T.CylinderGeometry(0.1, 0.12, 3, 6), M(0x4a2e22), 7.5, y + 1.5, 29);
@@ -775,7 +794,7 @@ function updateSignVisibility() {
 const COURT = { x: -52, z: 12 };
 (function courtyard() {
   const cx = COURT.x, cz = COURT.z, y = heightAt(cx, cz);
-  mesh(new T.CylinderGeometry(7.5, 8, 0.4, 28), M(0xa09486), cx, y + 0.1, cz, null, false);
+  mesh(new T.CylinderGeometry(7.5, 8, 0.4, 28), pavingMaterial(0xa09486,'court'), cx, y + 0.1, cz, null, false);
   mesh(new T.TorusGeometry(5.2, 0.12, 6, 48), M(0xd8452c), cx, y + 0.34, cz, null, false).rotation.x = Math.PI / 2;
   mesh(new T.TorusGeometry(2.4, 0.1, 6, 36), M(0xe8b85c), cx, y + 0.34, cz, null, false).rotation.x = Math.PI / 2;
   for (let i = 0; i < 10; i++) { const a = i / 10 * 6.28 + 0.2, broken = (i % 3 === 1); pillar(cx + Math.cos(a) * 15, cz + Math.sin(a) * 15, 5.2, broken, 0.75); }
@@ -799,11 +818,11 @@ const COURT = { x: -52, z: 12 };
 const GRAVE = { x: 52, z: 6 };
 (function graveyard() {
   const cx = GRAVE.x, cz = GRAVE.z, y = heightAt(cx, cz);
-  mesh(new T.CylinderGeometry(7, 7.6, 0.3, 26), M(0x756d7c), cx, y + 0.08, cz, null, false);
+  mesh(new T.CylinderGeometry(7, 7.6, 0.3, 26), pavingMaterial(0x756d7c,'grave'), cx, y + 0.08, cz, null, false);
   for (let i = 0; i < 8; i++) {
     const a = i / 8 * 6.28, x = cx + Math.cos(a) * 12, z = cz + Math.sin(a) * 12, hy = heightAt(x, z);
     const m = mesh(new T.BoxGeometry(1.1, 4.2 + (i % 3) * 0.6, 0.9), M(0x6e6578), x, hy + 2.1, z); m.rotation.y = -a; m.rotation.z = (i % 2 ? 0.05 : -0.04);
-    mesh(new T.BoxGeometry(0.25, 0.05, 0.5), new T.MeshBasicMaterial({ color: 0x52d6c8 }), x + Math.cos(a) * -0.46 * 0.0, hy + 3, z, null, false).rotation.y = -a;
+    mesh(new T.BoxGeometry(.14,.55,.16), new T.MeshBasicMaterial({ color: 0x52d6c8 }), x - Math.cos(a)*.655, hy + 3, z - Math.sin(a)*.655, null, false).rotation.y = -a;
     addCircle(x, z, 0.85);
   }
   for (let i = 0; i < 46; i++) { const a = rr(0, 6.28), d = rr(14, 25); gravestone(cx + Math.cos(a) * d, cz + Math.sin(a) * d); }
@@ -819,8 +838,8 @@ const SANCT = { x: 0, z: -62, ax: 0, az: -56, bx: 0, bz: -74 };
 let GATE = null, GATE2 = null, BELL = null, GATE_BOX = null, FOG_BOX = null;
 (function sanctum() {
   const y = 7;
-  mesh(new T.CylinderGeometry(17, 18.5, 0.6, 40), M(0x4a5260), 0, y + 0.1, -56, null, false).receiveShadow = true;
-  mesh(new T.CylinderGeometry(9, 9.5, 0.45, 32), M(0x5c6674), 0, y + 0.36, -56, null, false);
+  mesh(new T.CylinderGeometry(17, 18.5, 0.6, 40), pavingMaterial(0x4a5260,'outer'), 0, y + 0.1, -56, null, false).receiveShadow = true;
+  mesh(new T.CylinderGeometry(9, 9.5, 0.45, 32), pavingMaterial(0x5c6674,'bell'), 0, y + 0.36, -56, null, false);
   const ring = mesh(new T.TorusGeometry(7.2, 0.14, 6, 56), new T.MeshBasicMaterial({ color: 0x52d6c8 }), 0, y + 0.64, -56, null, false); ring.rotation.x = Math.PI / 2;
   const ring2 = mesh(new T.TorusGeometry(12, 0.1, 6, 64), new T.MeshBasicMaterial({ color: 0x2f8a84 }), 0, y + 0.45, -56, null, false); ring2.rotation.x = Math.PI / 2;
   for (let i = 0; i < 8; i++) {
@@ -841,18 +860,32 @@ let GATE = null, GATE2 = null, BELL = null, GATE_BOX = null, FOG_BOX = null;
   [-7.6, 7.6].forEach(px => { mesh(new T.CylinderGeometry(0.8, 1.0, 9, 8), M(0x6e6578), px, heightAt(0, -17) + 4.5, -17); addCircle(px, -17, 1.1); });
   mesh(new T.BoxGeometry(17, 1, 1.4), M(0x2d2838), 0, heightAt(0, -17) + 9.2, -17);
   const gm = new T.ShaderMaterial({
-    transparent: true, depthWrite: false, side: T.DoubleSide,
-    uniforms: { uTime: { value: 0 }, uA: { value: 1 } },
-    vertexShader: 'varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec2 vUv; uniform float uTime; uniform float uA;
-void main(){ float w=sin(vUv.y*24.+uTime*2.+sin(vUv.x*9.+uTime)*2.)*.5+.5; float e=smoothstep(0.,.12,vUv.x)*smoothstep(1.,.88,vUv.x);
- vec3 c=mix(vec3(.1,.5,.5),vec3(.5,1.,.9),w); gl_FragColor=vec4(c,(.25+.35*w)*e*uA); }`
+    transparent:true,depthWrite:false,side:T.DoubleSide,
+    uniforms:{uTime:{value:0},uA:{value:1},shards:{value:new T.Vector2()},seal:{value:1}},
+    vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`varying vec2 vUv;uniform float uTime,uA,seal;uniform vec2 shards;
+    float line(float d){return 1.-smoothstep(.003,.009,abs(d));}
+    void main(){
+      vec2 p=(vUv-vec2(.5,.41))*vec2(1.69,1.);
+      float a=atan(p.y,p.x),r=length(p);
+      float ink=line(r-.236)+line(r-.222)+line(r-.169);
+      ink+=line(r-.194)*step(.22,cos(a*32.+uTime*.7));
+      ink+=line(r-.12*abs(cos(2.*a+uTime*.16)));
+      float note=mix(shards.x,shards.y,step(0.,p.x));
+      float jewel=abs(abs(p.x)-.366)+.68*abs(p.y);
+      float glow=line(jewel-.05)+note*(1.-smoothstep(.03,.12,jewel));
+      float ripple=.5+.5*sin(35.*vUv.x+uTime+2.*sin(9.*vUv.y-uTime));
+      vec3 col=mix(vec3(.014,.035,.073),vec3(.06,.34,.34),ripple*.47+pow(1.-vUv.y,5.));
+      col+=seal*(ink*vec3(.48,.98,.8)+glow*mix(vec3(.4,.33,.2),vec3(1.,.63,.18),note));
+      gl_FragColor=vec4(col,uA*min(.97,.54+.18*ripple+seal*(ink+glow)));
+      #include <encodings_fragment>
+    }`
   });
   GATE = mesh(new T.PlaneGeometry(15.2, 9), gm, 0, heightAt(0, -17) + 4.6, -17, null, false);
   GATE.userData.mat = gm;
   GATE_BOX = { x0: -7.6, x1: 7.6, z0: -17.6, z1: -16.4 }; COL.b.push(GATE_BOX);
   // boss fog gate (closed behind the player during the fight)
-  const gm2 = gm.clone(); gm2.uniforms = { uTime: { value: 0 }, uA: { value: 1 } };
+  const gm2 = gm.clone(); gm2.uniforms.seal.value=0;
   GATE2 = mesh(new T.PlaneGeometry(14, 8), gm2, 0, y + 4, -41.2, null, false); GATE2.userData.mat = gm2; GATE2.visible = false;
   FOG_BOX = { x0: -8, x1: 8, z0: -41.8, z1: -40.6 };
   addInter({
@@ -2635,7 +2668,7 @@ function updateWorldFx(dt) {
   for (const f of FLAMES) { const k = 1 + Math.sin(t * 13 + f.ph) * 0.14 + Math.sin(t * 7.3 + f.ph * 2) * 0.1; f.a.scale.set(k * 0.9, k * 1.1, k * 0.9); f.b.scale.set(k, 1.1 - (k - 1), k); f.g.rotation.y += dt * 2; }
   fireLight.intensity = 1.5 + Math.sin(t * 11) * 0.25 + Math.sin(t * 5.7) * 0.2; const fd = Math.hypot(P.x, P.z - 60); fireLight.visible = fd < 55;
   for (const m of MIST) m.position.x = m.userData.bx + Math.sin(t * 0.08 + m.userData.ph) * 3;
-  if (GATE) { GATE.userData.mat.uniforms.uTime.value = t; if (G.gateFade > 0) { G.gateFade = Math.max(0, G.gateFade - dt * 0.8); GATE.userData.mat.uniforms.uA.value = G.gateFade; if (G.gateFade <= 0) GATE.visible = false; } }
+  if (GATE) { GATE.material.uniforms.shards.value.set(+!!ST.shardTaken.court,+!!ST.shardTaken.grave); GATE.userData.mat.uniforms.uTime.value = t; if (G.gateFade > 0) { G.gateFade = Math.max(0, G.gateFade - dt * 0.8); GATE.userData.mat.uniforms.uA.value = G.gateFade; if (G.gateFade <= 0) GATE.visible = false; } }
   if (GATE2 && GATE2.visible) GATE2.userData.mat.uniforms.uTime.value = t;
   if (BELL) { const pulse = ST.bossDead ? 0.3 : 0.55 + Math.sin(t * 2) * 0.25; BELL.glow.material.opacity = pulse; BELL.bellG.rotation.z = Math.sin(t * 0.9) * (ST.bossDead ? 0 : 0.03); }
   for (const m of memMeshes) m.position.y += Math.sin(t * 2 + m.position.x) * 0.002;
@@ -2742,7 +2775,7 @@ function boot() {
   window.__hb = { G, P, ST, ENEMIES, step, ENC, MODELS, get heroRig() { return heroRig; } };
   requestAnimationFrame(frame);
 }
-function initActors() { buildValley(); buildCraft(); heroRig = makeHero(); makeSumi(); spawnPatrols(); }
+function initActors() { buildValley(); buildCraft(); buildLandmarks(); heroRig = makeHero(); makeSumi(); spawnPatrols(); }
 (function start() {
   const ld = document.createElement('div'); ld.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0c0912;color:#d8cfc0;font:600 18px Barlow Condensed,sans-serif;letter-spacing:.3em;z-index:99'; ld.textContent = 'LOADING CHARACTERS…'; if (document.body) document.body.appendChild(ld);
   const go = () => {

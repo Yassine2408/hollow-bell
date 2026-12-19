@@ -39,3 +39,13 @@ Use **Detail** on the title or pause screen to select Low, Medium, High or Ultra
 The stance gauge tracks a locked enemy or boss. Gold indicates an unblockable windup. The small timing bar counts down to the attack animation, so account for projectile travel and distance.
 
 The materials, vegetation buffers, weather and combat indicators live in `look.js`. The scenery tests also check detail switching, the weather transition, stance and guard/dodge cues.
+
+## Exploring Vael
+
+Follow amber lamps west to the training hall and turquoise lamps east to the willow. The two diamonds on the northern seal light up independently as you recover the western and eastern shards. The paved paths follow the terrain and the original combat routes. The new architecture, gate surroundings, market and stonework are defined in `world.js`.
+
+## Environment checks
+
+Run `python tests/environment.py` from the project root with Playwright and Chromium installed. Use the same optional `BROWSER_BIN` and `THREE_JS` overrides as the campaign test. Captures go to `views/` or the directory in `VIEW_DIR`. Pass view names for a smaller run, for example `python tests/environment.py fork path north`.
+
+The script positions the camera at ten landmarks and captures the rendered canvas without the HTML HUD. It reports draw calls and triangles for each view and checks WebGL errors. These are still-frame comparisons. Use `tests/campaign.py` for actual progression, gate state, combat and interaction coverage.

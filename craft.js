@@ -89,6 +89,7 @@ function makeResident(model,name,x,z,end,line,after){
 }
 function villageLife(){
   const d=district(0,58,48);
+  market(d);
   blossomSprays(d,[[-5.8,56,1.18,0],[6.8,58,1.06,1],[-5,45,.96,2]]);
   for(const x of [-7.25,7.7])d.put('pin',0x602b1f,x,4.56,62,.077,1.66,.077);
   lanternLine(d,[-7.25,5.2,62],[7.7,5.2,62],12,.55,0xff5922);
@@ -137,7 +138,7 @@ function villageLife(){
 }
 function roads(){
   const d=district(0,18,97);
-  for(const [x,z,X,Z] of PATHS.slice(0,4)){
+  for(const [x,z,,X,Z] of PATHS.slice(0,4)){
     const len=Math.hypot(X-x,Z-z),a=Math.atan2(X-x,Z-z);
     for(let i=2;i<len-2;i+=.43)for(const side of [-1,1]){
       const off=side*rr(2.7,4.1),px=x+Math.sin(a)*i+Math.cos(a)*off,pz=z+Math.cos(a)*i-Math.sin(a)*off;
