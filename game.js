@@ -21,6 +21,22 @@ const dist2 = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
 const canvas = $('gl');
 const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 const PERF = { pr: Math.min(window.devicePixelRatio || 1, 1.75), ema: 0.016, n: 0, last: 0 };
+const nativeScale = PERF.pr;
+function adaptScale(now, dt) {
+  PERF.ema += (dt - PERF.ema) * .05;
+  PERF.n++;
+  PERF.fast = PERF.ema < .019 && dt < .035 ? (PERF.fast || 0) + dt : 0;
+  if (PERF.n <= 180 || now - PERF.last < 3000) return;
+  const target = PERF.ema > .027 ? Math.max(.7, PERF.pr - .2)
+    : PERF.fast >= 6 && now - PERF.last >= 10000 ? Math.min(nativeScale, PERF.pr + .1) : PERF.pr;
+  if (Math.abs(target - PERF.pr) < .001) return;
+  PERF.pr = target;
+  PERF.fast = 0;
+  PERF.last = now;
+  PERF.n = 0;
+  renderer.setPixelRatio(target);
+  resize();
+}
 renderer.setPixelRatio(PERF.pr);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
@@ -717,6 +733,16 @@ const CAMP_FIRE = { x: 0, z: 60 };
 })();
 
 /* ---- Plaza ---- */
+const signParts = [], signBounds = new T.Box3(), signSight = new T.Ray();
+function updateSignVisibility() {
+  signSight.origin.copy(camera.position);
+  signSight.direction.set(P.x, P.y + 1.25, P.z).sub(camera.position);
+  const distance = signSight.direction.length();
+  signSight.direction.normalize();
+  const visible = G.state !== 'play' || !signSight.intersectBox(signBounds, _v3)
+    || camera.position.distanceTo(_v3) > distance;
+  for (const part of signParts) part.visible = visible;
+}
 (function plaza() {
   const y = heightAt(0, 22);
   mesh(new T.CylinderGeometry(7, 7.4, 0.3, 24), M(0x9a8e82), 0, y + 0.1, 22, null, false).receiveShadow = true;
@@ -729,9 +755,13 @@ const CAMP_FIRE = { x: 0, z: 60 };
   mesh(new T.DodecahedronGeometry(0.5, 0), M(0xa89e90), 1.6, y + 0.3, 23);
   addCircle(0, 22, 1.4);
   banner(-9, 22, 0x6a4a58, 1.57, 3.6);
+  const signStart = scene.children.length;
   // signpost
   const sp = mesh(new T.CylinderGeometry(0.1, 0.12, 3, 6), M(0x4a2e22), 7.5, y + 1.5, 29);
   [[-1.2, 0.5, 'W'], [1.2, 0.2, 'E'], [0, -0.1, 'N']].forEach((a, i) => { mesh(new T.BoxGeometry(1.3, 0.28, 0.06), M(0x6a4636), 7.5 + (i === 0 ? -0.5 : i === 1 ? 0.5 : 0), y + 2.7 - i * 0.4, 29, null, false).rotation.y = i * 0.5; });
+  signParts.push(...scene.children.slice(signStart));
+  for (const part of signParts) signBounds.expandByObject(part);
+  signBounds.expandByScalar(.32);
   addCircle(7.5, 29, 0.25);
   addInter({ id: 'sign', x: 7.5, z: 29, r: 3, label: () => 'Read the signpost', can: () => G.state === 'play', act: () => say([['Signpost', 'West: the Courtyard of Echoes. East: the Hush Graveyard. North: the Bell Gate.'], ['Signpost', 'Someone has scratched below it: "Do not answer the bell."']]) });
   mist(0, 28, 14, 4, 0.1);
@@ -2668,7 +2698,7 @@ function step(dt) {
     }
   } else if (st === 'dialog' || st === 'shrine') { updatePickups(0); }
   if (st === 'end' && G.endWin === false) { playerUpdate(dt * 0.3); }
-  updateNpc(dt); updateWorldFx(dt); directScene(dt); updateAmbience(dt); updateCamera(dt); updateBars(); if (st !== 'title') updateHud(dt);
+  updateNpc(dt); updateWorldFx(dt); directScene(dt); updateAmbience(dt); updateCamera(dt); updateSignVisibility(); updateBars(); if (st !== 'title') updateHud(dt);
   if (P.dead && st === 'play') G.shake = Math.max(G.shake, 0);
   hit.ML = hit.MR = false; for (const k in hit) delete hit[k];
 }
@@ -2676,8 +2706,7 @@ function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   if (document.hidden) return;
-  PERF.ema = PERF.ema * 0.95 + dt * 0.05; PERF.n++;
-  if (PERF.n > 180 && PERF.ema > 0.027 && PERF.pr > 0.7 && now - PERF.last > 3000) { PERF.pr = Math.max(0.7, PERF.pr - 0.2); renderer.setPixelRatio(PERF.pr); resize(); PERF.last = now; PERF.n = 100; }
+  adaptScale(now, dt);
   try { step(dt); } catch (e) { if (!frame.err) { frame.err = 1; console.error(e); } }
   renderFrame(dt);
 }
