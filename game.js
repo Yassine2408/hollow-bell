@@ -208,7 +208,13 @@ function terrainAt(x, z) {
   const gz = sstep(-12, -24, z) * (1 - sstep(-44, -52, z));
   h += gz * sstep(7, 13, Math.abs(x)) * (10 + Math.sin(z * 0.4 + x * 0.3) * 1.5);
   const mt = sstep(76, 104, r);
-  h += mt * 46 + mt * Math.sin(x * 0.21) * Math.cos(z * 0.19) * 6;
+  // Break the outer wall into foothills behind the playable terrain.
+  if(r<=89) h += mt * 46 + mt * Math.sin(x * 0.21) * Math.cos(z * 0.19) * 6;
+  else {
+    const far=sstep(89,102,r),bearing=Math.atan2(x,z);
+    const ridge=24+6*Math.sin(bearing*7)+4*Math.sin(bearing*17)+2*Math.cos(bearing*47);
+    h+=mt*lerp(46+Math.sin(x*.21)*Math.cos(z*.19)*6,ridge,far);
+  }
   let wz = 0, zid = '';
   for (let i = 0; i < ZONES.length; i++) {
     const zn = ZONES[i];
