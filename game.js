@@ -1440,7 +1440,7 @@ const P = {
 };
 let heroRig = null;
 function makeHero() {
-  if (MODELS.ok) {const r=new ModelRig('knight', { height: 2.05, rim: 0xffc27a, rimK: 0.4, outline: true, hide: ['Knight_Cape','Knight_Helmet'], shield: 'Badge_Shield', weapons: [{ n: '2H_Sword', slot: 'r', tip: true }] });tailor(r,"ren");return r;}
+  if (MODELS.ok) {const r=new ModelRig('knight', { height: 2.05, rim: 0xffc27a, rimK: 0.4, outline: true, hide: ['Knight_Cape','Knight_Helmet'], shield: 'Badge_Shield', weapons: [{ n: '2H_Sword', slot: 'r', tip: true }] });assassinRig(r);return r;}
   return new Rig({ scale: 0.93, skin: 0xd9a77a, top: 0x34467c, trim: 0xd8452c, pants: 0x1c1a26, wrap: 0xcfc3a8, hair: 0x14101a, headband: 0xd8452c, sash: 0xd8452c, eye: 0x2a1810, rim: 0xffc27a, rimK: 0.5, outline: true, hero: true, headScale: 1.12, build: 1.06, bracer: 0xe8b85c });
 }
 const pBase1 = mkPose(), pTgt = mkPose(), pTmp = mkPose();

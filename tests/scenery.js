@@ -2,12 +2,12 @@
 () => {
   const check=(value,label)=>{if(!value)throw Error(label)};
   const face=heroRig.obj.getObjectByName("Ren portrait");
-  check(face?.visible&&face.material.map?.isTexture&&!heroRig.obj.getObjectByName("Knight_Head").visible,"Custom portrait and hidden base head");
+  check(face?.visible&&face.material.map?.isTexture&&!heroRig.obj.getObjectByName("Knight_Head")&&heroRig.obj.getObjectByName("Veil").visible,"Custom portrait and hidden base head");
   for(const r of [heroRig,sumi,...craft.people.map(p=>p.rig)]){
     const head=r.obj.getObjectByName("head"),knee=r.obj.getObjectByName("lowerlegl");
     check(r.obj.getObjectByName("Crossed jacket")?.visible,"Missing tailored coat");
     for(let i=0;i<30;i++)r.tick(.016);
-    check(head.scale.y>.4&&head.scale.y<.6&&knee.position.y>.4&&knee.position.y<.55,"Retargeting drift");
+    check((r===heroRig?head.scale.y===1:head.scale.y>.4&&head.scale.y<.6)&&knee.position.y>.4&&knee.position.y<.55,"Retargeting drift");
   }
   for(const [x,z] of [[-26,17],[26,14],[0,38],[-67,-25]])check(roadDistance(x,z)<0,"Missing road at "+x+","+z);
   check(roadDistance(0,-56)>8,"Road through bell arena");

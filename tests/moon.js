@@ -10,10 +10,15 @@
   for(const k in keys)delete keys[k];
   const frames=n=>{for(let i=0;i<n;i++)playerUpdate(.02)};
   const press=k=>{hit[k]=true;frames(1);delete hit[k]};
+  const sword=heroRig.blade,hilt=heroRig.costume.handle;
+  P.combatT=0;heroRig.drape(0,0);
+  check(!sword.visible&&hilt.visible,"Katana at rest");
   const target=new Enemy('monk',0,6,{hpMul:10});
   const flank=new Enemy('monk',0,10,{hpMul:10});
   G.lockTarget=target;
   press('KeyF');frames(4);press('KeyX');frames(5);
+  heroRig.drape(.2,1);
+  check(sword.visible&&!hilt.visible&&sword.parent===heroRig.hR,"Attack grip");
   updateTrails(.02);
   check(TR.hR.pts.some(p=>p.base&&Number.isFinite(p.base.x)),'Blade trail follows sword');
   check(P.z<9&&P.z>6&&target.hp===target.maxHp-16,'Dash distance and single strike');

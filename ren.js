@@ -43,13 +43,22 @@ function renFace(){
 function sculptRen(r){
   const bone=n=>r.obj.getObjectByName(n),head=bone('head'),chest=bone('chest'),hips=bone('hips');
   const group=(p,x=0,y=0,z=0)=>{const a=new T.Group();p.add(a);a.position.set(x,y,z);return a};
-  const skull=group(head,0,.018,.015);skull.scale.setScalar(1/.452);
+  const skull=group(head,0,.0,.015);skull.scale.setScalar(.778);
   const dye=(hex,gloss=.07)=>{
     const m=lacquer(hex,gloss);
     m.specular.setHex(0x0c0e16);m.shininess=8;return m;
   };
-  const ink=dye(0x101321),fold=dye(0x20283a),deep=dye(0x10203b),blue=dye(0x224366),gold=dye(0xd49748,.19);
-  const white=dye(0xd5c4a0),skin=dye(0xe69866),wine=dye(0x831324),red=dye(0xc92929),jade=new T.MeshBasicMaterial({color:0x65f5ee});
+  const weave=ashSilk(false),smoke=ashSilk(true);
+  const fabric=hex=>{
+    const m=dye(hex,.042);m.map=weave;m.side=T.DoubleSide;m.emissiveIntensity=.36;return m;
+  };
+  const ink=fabric(0x18161f),fold=fabric(0x4b4142),deep=fabric(0x333039),wool=fabric(0x564a47);
+  const lining=fabric(0x612629),wine=fabric(0x732627),leather=fabric(0x432e2b);
+  const hem=fabric(0x41383a);hem.map=smoke;
+  hem.emissiveMap=ashSilk(true,true);hem.emissive.setHex(0xaa7547);hem.emissiveIntensity=.43;
+  const skin=dye(0xc78c67),gold=dye(0x996330,.14),steel=dye(0x39363a,.1);
+  gold.specular.setHex(0xb38248);gold.shininess=24;gold.emissiveIntensity=.14;
+  const jade=new T.MeshBasicMaterial({color:0x65f5ee});
   r.moonLight=jade;
   const oval=(p,m,x,y,z,a,b,c)=>{const o=mesh(new T.SphereGeometry(1,14,10),m,x,y,z,p);o.scale.set(a,b,c);return o};
   const line=(p,m,width,...pts)=>mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(q=>new T.Vector3(...q))),10,width,6,false),m,0,0,0,p);
@@ -63,7 +72,14 @@ function sculptRen(r){
     if(z>0)position.setZ(i,z+.025*Math.exp(-x*x*1800-(y-.143)**2*460));
   }
   face.geometry.computeVertexNormals();
-  const hair=[dye(0x0d101d,.06),dye(0x1b2032,.08),dye(0x313951,.11),dye(0xbac4cb,.14)];
+  const mask=garment(skull,ink,32,12,(u,v)=>{
+    const a=(u-.5)*3.46,k=Math.cos(a),nose=Math.max(0,k)**14;
+    return [(.15-.103*v**2)*Math.sin(a),.158+.02*nose-.178*v+.082*(1-k)*v,
+            (.158-.084*v*v)*k+.038*nose*(1-v)+.058*v+.007*Math.sin(13*v)*v];
+  });
+  mask.name='Veil';
+  line(skull,fold,.004,[0,.174,.21],[0,.103,.19],[0,.04,.161],[0,-.012,.135]);
+  const hair=[dye(0x100f14,.035),dye(0x211d22,.045),dye(0x343036,.06)];
   oval(skull,hair[0],0,.266,-.032,.173,.169,.181);
   // Curved, tapered locks share a single vertex-coloured mesh.
   const verts=[],rgb=[],idx=[];
@@ -93,146 +109,185 @@ function sculptRen(r){
     lock([.09*u,.32,-.13],[.156*u,.139,-.249+.107*u*u],
       [.17*u-.026,.002+.044*Math.cos(j*3),-.179+.092*u*u],.046,j%2?1:2);
   }
-  for(let j=0;j<12;j++){
-    const a=j*2.4,x=Math.cos(a),z=Math.sin(a);
-    lock([-.068,.358,.015],[.012+.09*x,.505+.022*z,.073*z],[.119+.159*x,.437+.06*z,-.09+.137*z],.051,j%3);
+  for(let j=0;j<11;j++){
+    const u=j/10;
+    lock([.071,.387,-.094],[.017-.17*u,.458-.107*u,.151+.115*u],
+      [-.195+.194*u,.084+.153*u+.057*Math.sin(j*3),.119+.094*u],.051,j%3);
   }
-  for(let j=-4;j<=4;j++){
-    const u=j/4;
-    lock([.067,.395,-.026],[u*.145+.016,.391,.193-.07*u*u],[u*.196-.047,.227+.072*Math.sin(j*2.7+.42)-.026*u*u,.171-.071*u*u],.05,j===3?3:Math.abs(j)%2);
+  for(let j=0;j<7;j++){
+    const u=j/6;
+    lock([.05,.408,-.03],[.171,.39-.084*u,.116],[.174+.05*u,.146+.16*u,-.118*u],.044,j%2);
   }
   for(const s of [-1,1]){
-    lock([.061*s,.34,.084],[.178*s,.217,.124],[.143*s,.035,.115],.043,1);
-    oval(skull,skin,.138*s,.136,0,.027,.053,.031);
-    line(skull,gold,.006,[s*.155,.11,.022],[s*.16,.076,.025],[s*.155,.024,.024]);
-    mesh(new T.OctahedronGeometry(.018),jade,s*.155,.02,.024,skull).scale.y=1.9;
+    lock([.061*s,.34,.084],[.178*s,.217,.124],[.143*s,.035,.115],.031,1);
+    oval(skull,skin,.138*s,.136,0,.026,.048,.024);
   }
+  const tail=new T.Bone();tail.name='Hair tie';tail.position.set(.003,.364,-.158);skull.add(tail);
+  for(let j=0;j<9;j++){
+    const a=j*2.4,x=Math.cos(a),y=Math.sin(a);
+    garment(tail,hair[j%3],7,10,(u,v)=>{
+      const width=.05*(1-v**2),q=u*6.283;
+      return [x*.097*Math.sin(v*2.1)+width*Math.cos(q)+.166*v+.054*Math.sin(v*5+x),
+              .11*Math.sin(4.5*v)+y*.114*v+width*Math.sin(q)-v*v*(.147+x*.065),
+              -v*(.318+.054*x)];
+    });
+  }
+  for(let j=0;j<4;j++)mesh(new T.TorusGeometry(.072,.013,6,18),j===2?leather:wine,0,j*.009,-.01-j*.009,tail).rotation.x=.82;
   const g=new T.BufferGeometry();
   g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setAttribute('color',new T.Float32BufferAttribute(rgb,3));g.setIndex(idx);g.computeVertexNormals();
   mesh(g,new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}),0,0,0,skull);
-  tailored(chest,skin,[[.13,.113,.09],[.28,.087,.091],[.395,.085,.081]]);
+  tailored(chest,skin,[[.13,.107,.09],[.28,.076,.078],[.37,.067,.068]]);
   for(const s of [-1,1]){
     oval(chest,deep,s*.224,.109,0,.126,.118,.138);
     oval(chest,ink,s*.178,.133,-.062,.158,.111,.126);
   }
   const coat=tailored(chest,deep,[[-.458,.192,.131],[-.318,.208,.149],[-.18,.216,.139],[-.04,.244,.156],[.099,.282,.17],[.163,.285,.137],[.219,.137,.117]],.028);
   coat.name='Crossed jacket';r.mats.push(deep);
-  // Wrap jacket, braided closures, raised collar and the bell clasp.
+  // Overlapping lapels sit flush against the jacket, underneath the cowl.
   for(const side of [-1,1]){
-    const points=side===1?[[.163,.188,.084],[.119,.117,.157],[.016,-.025,.183],[-.147,-.206,.124],[-.181,-.271,.097]]:
-      [[-.145,.182,.087],[-.123,.103,.15],[-.052,.01,.168],[.009,-.042,.155]];
-    line(chest,side===1?blue:fold,.048,...points);
-    line(chest,side===1?white:gold,.008,...points.map(([x,y,z])=>[x-.013,y,z+.047]));
-    for(let j=0;j<3;j++){
-      const y=.09-j*.081;
-      line(chest,fold,.013,[.26*side,y,.066],[.201*side,y-.046,.125],[.129*side,y-.072,.144]);
-    }
+    garment(chest,side===1?fold:ink,8,18,(u,v)=>{
+      const x=side*(.103-.291*v+.124*(u-.5));
+      return [x,.158-.48*v+.053*(u-.5),.172-.066*v**3-1.02*x*x+.005*Math.sin(u*10)+(side===1?.013:0)];
+    });
   }
-  tailored(chest,wine,[[.144,.21,.157],[.178,.235,.179],[.22,.207,.156],[.27,.163,.139]],.04);
-  line(chest,red,.024,[-.179,.225,.07],[-.09,.18,.153],[.049,.169,.17],[.198,.218,.045]);
-  line(chest,wine,.039,[-.181,.236,.043],[-.127,.208,.127],[.023,.165,.153],[.175,.194,.095]);
-  line(chest,red,.018,[-.141,.228,.117],[.05,.208,.161],[.17,.243,.032]);
-  const jewel=mesh(new T.OctahedronGeometry(.044),jade,.151,.168,.145,chest);jewel.scale.y=1.38;
-  const sash=tailored(hips,red,[[.109,.233,.174],[.14,.252,.184],[.186,.22,.18],[.252,.211,.161]],.04);
-  tailored(hips,ink,[[-.055,.293,.203],[.113,.246,.165],[.26,.214,.15]],.042);
-  const leather=dye(0x321e22);
-  ring(hips,leather,.133,.25,.192,.069);
-
-  ring(hips,gold,.154,.252,.194,.009);
-  mesh(new T.TorusGeometry(.054,.012,6,24),gold,0,.164,.199,hips);
-  line(hips,wine,.024,[-.238,.186,.085],[-.135,.194,.17],[.055,.132,.195],[.201,.116,.133]);
-  for(const sign of [-1,1]){
-    const end=.14+sign*.031;
-    line(hips,gold,.005,[.195,.18,.129],[.242,.067,.132],[end,-.096,.188]);
-    ring(hips,red,-.183,.017,.019,.071).position.set(end,0,.188);
-    oval(hips,gold,end,-.098,.188,.032,.037,.029);
+  for(let j=0;j<3;j++){
+    const o=tailored(chest,j===1?fold:deep,[[.11,.155,.14,-.038],[.208,.239,.194,-.047],[.302,.221,.186,-.062],[.32,.182,.149,-.05]],.061);
+    o.rotation.x=.21;o.rotation.z=.264-j*.21;o.position.set(0,-j*.036,.004);
   }
+  // The torn half-mantle crosses the right clavicle over the sleeve.
+  for(let j=0;j<2;j++)garment(chest,j?fold:wool,22,14,(u,v)=>{
+    const x=-.077-.229*u-.148*v+.031*Math.sin(4*u+v);
+    return [x,.199-.069*u-v*(.228+.254*u+.052*Math.sin(u*27)+.021*Math.sin(u*70)-.114*j),
+      .178+.04*Math.sin(4*v)+.018*Math.cos(17*u+v*4)-.056*u+.037*j];
+  });
+  // Folded travelling hood with a gathered seam around the outside.
+  const hood=garment(chest,deep,28,14,(u,v)=>{
+    const a=(u-.5)*2.9,s=Math.cos(a);
+    return [.244*Math.sin(a)*(1-v*.53),.291-.386*v+.104*v*(1-s)+.02*Math.cos(a*6),
+      -.196*s-.064-.096*Math.sin(v*3.14)-.022*Math.cos(a*9+v*4)];
+  });
+  hood.name='Folded hood';
+  const mantle=garment(chest,wool,26,18,(u,v,t,speed)=>{
+    const edge=.037*Math.sin(31*u)+.019*Math.cos(89*u);
+    const y=.156+.061*u-v*(.307+.216*u+edge);
+    return [-.033-.351*u-v*(.09+.171*u)-.04*v*Math.sin(t*3),y+.21*v*speed,
+      -.311+.126*u*u+.022*Math.sin(17*u+4*v)-v*(.066+.46*speed)+.035*v*Math.sin(5*t-4*v)];
+  });
+  mantle.name='RenMantle';
+  garment(chest,fold,24,11,(u,v)=>[
+    -.04-.364*u-.171*v,.155+.034*u-v*(.152+.166*u+.04*Math.sin(24*u)),
+    -.326+.11*u*u+.023*Math.cos(18*u)-.05*v]);
+  const clasp=mesh(new T.TorusGeometry(.059,.012,8,32,5.58),gold,-.06,.138,-.369,chest);clasp.rotation.z=-1.2;
+  for(const sign of [-1,1])line(chest,leather,.022,[-.06,.128,-.296],[.116*sign,-.035,-.189],[.19*sign,-.245,-.109]);
+  tailored(hips,deep,[[-.13,.265,.2],[.1,.239,.169],[.284,.204,.158]],.056);
+  const sash=ring(hips,lining,.104,.238,.188,.163);
+  for(let j=0;j<5;j++){
+    const belt=ring(hips,[leather,wine,fold,lining,leather][j],-.024,.247,.196,.046);
+    belt.position.y=.117+j*.028;belt.rotation.z=(j%2?1:-1)*(.13+j*.021);
+  }
+  oval(hips,wine,-.17,.148,.159,.071,.061,.044);
+  line(hips,leather,.018,[-.212,.192,.133],[-.142,.154,.174],[.032,.109,.201],[.204,.104,.14]);
+  line(hips,wine,.013,[-.218,.121,.131],[-.132,.155,.18],[.047,.175,.197],[.185,.203,.138]);
+  const bell=new T.Bone();bell.name='Cracked bell';hips.add(bell);bell.scale.setScalar(.79);bell.position.set(-.172,.158,.196);
+  line(bell,leather,.009,[0,0,0],[.022,-.058,.021],[.028,-.11,.049]);
+  const bronze=tailored(bell,gold,[[-.237,.064,.064],[-.218,.056,.056],[-.147,.049,.049],[-.124,.027,.027],[-.12,.004,.004]]);
+  bronze.position.set(.028,0,.049);
+  ring(bronze,gold,-.234,.069,.069,.012);
+  line(bronze,ink,.004,[0,-.238,.068],[.012,-.198,.058],[-.002,-.185,.056],[.012,-.16,.052]);
   const badges=[];
-  for(let j=-1;j<=1;j++)badges.push(mesh(new T.OctahedronGeometry(.021),jade,j*.064,.165,.207,hips));
+  for(let j=0;j<3;j++)badges.push(oval(bronze,jade,(j-1)*.018,-.17,.054,.006,.009,.006));
+  const chain=[];
+  let prev=hips;
+  for(let i=0;i<9;i++){
+    const joint=new T.Bone();joint.name='Sash '+i;prev.add(joint);
+    joint.position.set(i?0:-.185,i?-.096:.14,i?0:.184);
+    garment(joint,i%3===0?lining:wine,7,3,(u,v)=>[(u-.5)*(.115-i*.005),-.103*v,.014*Math.sin(9*u)]);
+    chain.push(joint);prev=joint;
+  }
+  const panels=[];
+  const fragment=garment(hips,wine,8,15,(u,v,t,speed)=>[
+    -.177-.051*u-v*.194+.02*v*Math.sin(t*4),
+    .148-v*(.63+.045*Math.cos(19*u))+.134*speed*v,
+    .16+.095*v+.032*Math.cos(8*u)-.41*v*v*speed]);
+  panels.push(fragment);
   for(const s of ['l','r']){
-    const arm=bone('upperarm'+s),fore=bone('lowerarm'+s),hand=bone('hand'+s),thigh=bone('upperleg'+s),shin=bone('lowerleg'+s);
-    const left=s==='l';
-    tailored(arm,deep,[[-.094,.01,.01],[-.061,.104,.114],[.017,.123,.127],[.186,.101,.112],[.298,.116,.121],[.36,.072,.077]],.067);
+    const left=s==='l',sign=left?1:-1,arm=bone('upperarm'+s),fore=bone('lowerarm'+s),hand=bone('hand'+s);
+    const thigh=bone('upperleg'+s),shin=bone('lowerleg'+s);
+    tailored(arm,deep,[[-.102,.033,.039],[-.066,.111,.116],[.047,.119,.129],[.196,.119,.124],[.28,.126,.13],[.302,.111,.128],[.347,.127,.139],[.39,.069,.073]],.068);
     if(left){
-      oval(arm,fold,0,.015,0,.145,.154,.15);
-      for(let i=0;i<3;i++){
-        const y=i*.076-.062,w=.146-i*.009;
-        tailored(arm,i===1?blue:fold,[[y-.028,w*.59,w*.64],[y,w,w],[y+.079,w+.014,w+.028],[y+.09,w,w]]);
-        ring(arm,gold,y+.071,w+.014,w+.03,.009);
+      oval(arm,steel,0,.009,0,.142,.131,.149);
+      for(let j=0;j<4;j++){
+        const y=-.089+j*.064,w=.129+.017*Math.sin(j);
+        tailored(arm,steel,[[y,w*.89,w*.9],[y+.064,w+.011,w+.021],[y+.078,w,w]]);
+        ring(arm,leather,y+.061,w+.014,w+.024,.012);
+        for(const a of [-.78,.12,1.1,2.12,3.04,4.13])oval(arm,gold,Math.cos(a)*(w+.008),y+.052,Math.sin(a)*(w+.017),.008,.008,.008);
       }
-    }else ring(arm,red,.195,.121,.123,.046);
-    tailored(fore,left?ink:white,[[-.045,.062,.068],[.066,.089,.083],[.19,.076,.07],[.347,.054,.057]]);
-    for(let j=0;j<6;j++){
-      const w=.095-.006*j;
-      ring(fore,left?blue:fold,.064+j*.047,w,w,left?.025:.008).rotation.z=.055*Math.sin(j);
     }
-    oval(fore,ink,0,-.013,0,.081,.094,.078);
-    ring(fore,gold,.28,.073,.074,.018);
-    oval(hand,ink,0,.013,0,.074,.118,.073);
-    for(let i=0;i<4;i++)oval(hand,fold,(i-1.5)*.031,.073,-.044,.022,.058,.041);
-    tailored(thigh,fold,[[-.11,.086,.109],[.018,.144,.148],[.148,.154,.15],[.343,.147,.151],[.431,.119,.123],[.503,.077,.077]],.08);
-    tailored(shin,ink,[[-.076,.074,.077],[.016,.113,.126],[.137,.114,.109],[.353,.076,.078],[.441,.081,.086]]);
-    for(let j=0;j<5;j++){
-      const w=.119-.009*j;
-      ring(shin,j===0?gold:j===4?wine:deep,.092+j*.067,w,w,j===0?.012:.045);
+    tailored(fore,leather,[[-.038,.071,.077],[.07,.089,.085],[.21,.074,.071],[.364,.058,.057]]);
+    for(let j=0;j<8;j++){
+      const w=.095-j*.0044,wrap=ring(fore,j%3?fold:ink,-.028,w,w,.052);
+      wrap.position.y=.05+j*.04;wrap.rotation.z=.17*Math.sin(j*5);
+    }
+    oval(hand,ink,0,.001,0,.062,.103,.06);
+    for(let i=0;i<4;i++)oval(hand,skin,(i-1.5)*.029,.08,-.023,.017,.041,.018);
+    tailored(thigh,ink,[[-.078,.109,.116],[.11,.144,.157],[.388,.134,.144],[.497,.134,.139],[.554,.086,.085]],.066);
+    tailored(shin,ink,[[-.068,.081,.079],[.005,.12,.123],[.13,.106,.107],[.39,.071,.072],[.502,.075,.078]],.043);
+    for(let j=0;j<9;j++){
+      const w=.118-.005*j,wrap=ring(shin,j%2?fold:leather,-.034,w,w,.064);
+      wrap.position.y=.079+j*.046;wrap.rotation.z=.26*Math.sin(j*2.7);
+    }
+    for(let j=0;j<3;j++){
+      const b=ring(shin,leather,-.009,.116-.014*j,.115-.014*j,.018);
+      b.position.y=.14+j*.137;b.rotation.z=-.45;
     }
     const boot=group(bone('foot'+s));boot.rotation.x=-2.374;
-    tailored(boot,ink,[[-.149,.097,.204,.081],[-.089,.099,.203,.08],[-.046,.089,.17,.056],[.053,.079,.088]]);
-    tailored(boot,leather,[[-.165,.095,.202,.081],[-.14,.099,.21,.08]]);
-    ring(boot,fold,-.026,.094,.109,.061);
-    ring(boot,leather,.014,.099,.113,.045);
-    ring(boot,gold,.029,.101,.114,.009);
-    line(boot,fold,.016,[-.094,-.104,.129],[0,-.023,.13],[.094,-.104,.129]);
-    // Split haori panels move with each leg. Keep the inner edges clear.
-    for(const [mat,from,to] of [[deep,0,1],[blue,.81,.967],[gold,.962,.981]]){
-      const geo=new T.PlaneGeometry(1,1,16,10),p=geo.attributes.position;
-      for(let i=0;i<p.count;i++){
-        const u=p.getX(i)+.5,v=from+(.5-p.getY(i))*(to-from),a=-.33+u*2.64;
-        const w=.143+.079*v+.013*Math.cos(15*u+v);
-        p.setXYZ(i,(left?1:-1)*Math.sin(a)*w,-.08+v*(.51+.23*u),Math.cos(a)*(w+.023));
-      }
-      geo.computeVertexNormals();mat.side=T.DoubleSide;mesh(geo,mat,0,0,0,thigh);
+    tailored(boot,ink,[[-.15,.089,.191,.075],[-.088,.091,.194,.073],[-.043,.086,.161,.052],[.051,.075,.074]]);
+    tailored(boot,leather,[[-.161,.088,.188,.075],[-.139,.094,.195,.075]]);
+    line(boot,fold,.011,[-.085,-.106,.122],[0,-.014,.092],[.086,-.106,.122]);
+    // Split coat panels over dark lining, with movement driven by each thigh.
+    for(const inner of [true,false]){
+      const panel=garment(thigh,inner?lining:hem,24,17,(u,v,t,speed)=>{
+        const a=-.82+u*3.43+.23*v*v,pleat=.024*Math.cos(22*u-1.8*v);
+        const rad=.16+.12*v+pleat+(inner?-.014:.009);
+        const length=.568+.342*Math.sin(u*2.44)+.097*(1-sign)/2-.047*inner;
+        return [sign*Math.sin(a)*rad,-.077+v*length-.079*speed*v*v,
+          Math.cos(a)*(rad+.03)-v*v*(.063+speed*.226+.038*Math.cos(t*4+6*u))];
+      });
+      panels.push(panel);
     }
   }
-  const drape=mantle(chest),cape=bone('RenMantle');
-  cape.scale.set(.66,1.09,.552);
-  // The mantle gathers at the shoulders, fastening behind the collar.
-  line(chest,wine,.049,[-.217,.19,-.1],[-.123,.201,-.25],[0,.215,-.312],[.161,.21,-.273],[.211,.16,-.13]);
-  line(chest,red,.022,[-.178,.228,-.147],[0,.262,-.312],[.19,.213,-.189]);
-  for(const side of [-1,1]){
-    oval(chest,gold,side*.174,.176,-.273,.029,.031,.024);
+  // A sheathed sword at the left hip and the real blade in the attack socket.
+  function hilt(parent){
+    ring(parent,ink,-.294,.038,.038,.644);
+    for(let i=0;i<11;i++)ring(parent,i===0?gold:leather,-.297+i*.055,.041,.041,.021);
+    ring(parent,gold,.299,.052,.052,.087);
+    mesh(new T.TorusGeometry(.105,.013,6,18),gold,0,.319,0,parent).rotation.x=1.571;
+    for(let j=0;j<3;j++)mesh(new T.BoxGeometry(.202,.019,.023),steel,0,.32,0,parent).rotation.y=j*Math.PI/3;
   }
-  const chain=[];
-  let joint=chest;
-  for(let j=0;j<9;j++){
-    const node=group(joint,j?0:.146,j?0:.214,j?-.138:-.158);
-    const geo=new T.PlaneGeometry(.116-j*.004,.146,4,2).rotateX(Math.PI/2).translate(0,0,-.072);
-    const m=j===7?gold:red;m.side=T.DoubleSide;
-    mesh(geo,m,0,0,0,node);chain.push(node);joint=node;
-  }
-  r.costume={badges,chain,sash,spirits:[]};
-  r.drape=(t,v)=>{
-    drape(t,v);
-    const p=cape.geometry.attributes.position;
-    for(let i=0;i<p.count;i++){
-      const u=p.getX(i),k=Math.max(0,.23-p.getY(i));
-      p.setX(i,u*(.83+.32*k));
-      p.setY(i,p.getY(i)-.36*u*u+.14*u);
-      p.setZ(i,p.getZ(i)+u*u*.31+.044*Math.cos(u*22)*(.45+k));
-    }
-    p.needsUpdate=true;cape.geometry.computeVertexNormals();
-    skull.rotation.y=.043*Math.sin(t*1.46)*(1-v);
-    skull.rotation.x=.136+.036*Math.cos(t*2)+.08*v;
-  };
   const w=r.blade;
-  w.children.filter(c=>c.isMesh).forEach(m=>m.visible=false);
-  w.scale.multiplyScalar(.94);
-  r.tip.position.set(.205,2.02,.018);
-  r.edge=moonBlade(w,jade);
-  w.material=dye(0x9db1bd,.11);
-  ring(w,ink,-.298,.041,.041,.637);
-  for(let j=0;j<11;j++)ring(w,j%5===0?gold:wine,-.294+.055*j,.045,.045,.019);
-  ring(w,gold,.29,.061,.061,.105);
-  mesh(new T.TorusGeometry(.123,.017,6,12),gold,0,.32,0,w).rotation.x=1.571;
-  for(let j=0;j<3;j++)mesh(new T.BoxGeometry(.238,.018,.023),ink,0,.32,0,w).rotation.y=j*Math.PI/3;
+  w.children.filter(m=>m.isMesh).forEach(m=>m.visible=false);
+  w.scale.multiplyScalar(.81);
+  r.tip.position.set(.205,2.02,.018);r.edge=moonBlade(w,jade);w.material=dye(0xb9bcb8,.12);
+  hilt(w);
+  const scabbard=group(hips,.28,.131,.126);
+  scabbard.rotation.set(-2.18,.117,-.13);
+  const handle=group(scabbard,0,-.25,0);handle.scale.setScalar(.74);hilt(handle);
+  tailored(scabbard,ink,[[0,.045,.046],[.89,.042,.04],[1.12,.033,.029],[1.14,.006,.006]]);
+  for(const y of [0,.054,1.077])ring(scabbard,gold,y,.046,.045,.021);
+  r.costume={chain,badges,sash,spirits:[],handle};
+  let lastPose=-1,lastSpeed=-1;
+  r.drape=(t,v)=>{
+    const updateCloth=lastSpeed!==v||Math.abs(t-lastPose)>.016;
+    const drawn=P.combatT>0||!!G.lockTarget||['attack','block','ult'].includes(P.state);
+    w.visible=drawn;handle.visible=!drawn;
+    bell.rotation.x=-.17-.35*v+.13*Math.sin(6*t);bell.rotation.z=.074*Math.sin(5*t);
+    tail.rotation.x=-.31+.09*Math.sin(4*t)+.35*v;tail.rotation.y=.11*Math.cos(3*t);
+    skull.rotation.set(.179+.023*Math.cos(2*t)+.075*v,.046*Math.sin(t*1.41)*(1-v),0);
+    chain.forEach((n,i)=>n.rotation.set(i?.066*Math.sin(7*t-i*.63):-.2+v*1.23,0,i?.053*Math.cos(5*t-i*.44):-.38));
+    if(updateCloth){
+      lastPose=t;lastSpeed=v;
+      mantle.reshape(t,v);for(const panel of panels)panel.reshape(t,v);
+    }
+  };
+  r.drape(0,0);
 }

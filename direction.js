@@ -156,7 +156,7 @@ function animateSuit(r,phase){
   const power=phase?phase>1:P.state==='ult'||P.mv==='gale'&&P.state==='attack';
   const speed=phase ? .5 : Math.min(1,Math.hypot(P.vx,P.vz)/6);
   r.drape?.(t,speed);
-  chain.forEach((n,i)=>{
+  if(phase)chain.forEach((n,i)=>{
     n.rotation.x=i===0?-.98+.83*speed:.065+.085*Math.sin(t*6-i*.75);
     n.rotation.y=i===0?-.74:.1*Math.cos(t*4-i*.64);
   });
@@ -165,7 +165,7 @@ function animateSuit(r,phase){
     const lit=moon.charge>0||(P.mv==='spin'&&moon.boost);
     r.moonLight.color.setHex(lit?0xffb53d:0x6feaff).multiplyScalar(lit||power?2.4:1);
   }
-  if(r.edge)r.edge.visible=!!r.moonLight||power||ST.shards>0;
+  if(r.edge)r.edge.visible=r.moonLight?(power||moon.charge>0||P.state==='attack'):power||ST.shards>0;
   if(phase){
     sash.material=M(power?0x008c83:0x502548);r.halo.visible=power;
     for(const {pivot,elbow,side} of spirits){
