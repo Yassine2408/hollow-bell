@@ -1,0 +1,10 @@
+/Library/
+/Temp/
+/UserSettings/
+/Logs/
+/obj/
+/Builds/
+/.vs/
+*.csproj
+*.sln
+*.blend1
