@@ -35,7 +35,10 @@ function tailor(r,role){
   // Keep the blade socket intact and remap the armour separately from the head.
   if(hero){
     const shell=fit(chest,.63,.87,.61);
-    for(const m of chest.children.slice())if(!m.isBone&&m!==shell)shell.add(m);
+    for(const m of chest.children.slice()){
+      if(m.name==="RenMantle")m.scale.copy(shell.scale);
+      else if(!m.isBone&&m!==shell)shell.add(m);
+    }
     r.blade.scale.multiplyScalar(.88);
   }
   const coat=tailored(chest,cloth,[[-.52,.20,.14],[-.42,.208,.16],[-.29,.215,.155],[-.14,.25,.18],[.075,.313,.19],[.155,.285,.156],[.238,.125,.12]],.032);
