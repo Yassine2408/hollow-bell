@@ -32,53 +32,43 @@ function tailor(r,role){
   r.outl.forEach(m=>m.visible=false);
   r.body.scale.setScalar(hero?.825:elder?.76:role==='Nao'?.685:.745);
   const fit=(p,x,y,z)=>{const a=new T.Group();a.scale.set(x,y,z);p.add(a);return a};
-  // Keep the blade socket intact and remap the armour separately from the head.
+  // Tailored clothes replace the source skins. Preserve the animation sockets.
   if(hero){
-    const shell=fit(chest,.63,.87,.61);
-    for(const m of chest.children.slice()){
-      if(m.name==="RenMantle")m.scale.copy(shell.scale);
-      else if(!m.isBone&&m!==shell)shell.add(m);
-    }
-    r.blade.scale.multiplyScalar(.88);
-  }
-  const coat=tailored(chest,cloth,[[-.52,.20,.14],[-.42,.208,.16],[-.29,.215,.155],[-.14,.25,.18],[.075,.313,.19],[.155,.285,.156],[.238,.125,.12]],.032);
-  coat.name='Crossed jacket';
-  tailored(chest,cord,[[.16,.21,.18],[.205,.255,.203],[.27,.21,.184],[.32,.149,.132]],.038);
-  tailored(hips,cloth,[[-.184,.337,.245],[.045,.287,.233],[.205,.227,.18],[.27,.204,.14]],.054);
-  tailored(hips,hide,[[.151,.26,.199],[.266,.243,.179]]);
-  tailored(hips,metal,[[.19,.26,.196],[.204,.26,.196]]);
-  for(const side of ['l','r']){
-    const dir=side==='l'?1:-1,arm=bone('upperarm'+side),wrist=bone('lowerarm'+side),hand=bone('hand'+side);
-    const thigh=bone('upperleg'+side),shin=bone('lowerleg'+side),foot=bone('foot'+side);
-    tailored(arm,cloth,[[-.091,.035,.035],[.006,.14,.133],[.21,.133,.128],[.298,.144,.142],[.346,.084,.084]],.06);
-    tailored(wrist,hide,[[-.064,.087,.09],[.028,.11,.105],[.28,.074,.074],[.35,.067,.068]]);
-    for(const y of [.05,.236])tailored(wrist,metal,[[y,.119-y*.15,.119-y*.15],[y+.02,.118-y*.15,.118-y*.15]]);
-    tailored(hand,dark,[[-.114,.072,.072],[.046,.091,.093],[.145,.079,.08],[.17,.01,.01]]);
-    tailored(thigh,dark,[[-.09,.106,.11],[.078,.171,.168],[.326,.144,.158],[.439,.135,.139],[.49,.077,.08]],.067);
-    tailored(shin,hide,[[-.078,.077,.081],[.009,.116,.124],[.11,.118,.115],[.35,.081,.087],[.421,.09,.09]]);
-    for(const y of [.04,.114,.304]){
-      const w=y>.25?.096:.127;
-      tailored(shin,y===.04?metal:steel,[[y,w,w],[y+.025,w,w]]);
-    }
-    const boot=fit(foot,1,1,1);boot.rotation.x=-2.36;
-    tailored(boot,hide,[[-.143,.105,.19,.071],[-.08,.11,.19,.071],[-.02,.1,.156,.05],[.068,.086,.09]],.01);
-    tailored(boot,dark,[[-.16,.105,.186,.07],[-.13,.111,.198,.07]]);
-    if(hero){
-      const flaps=fit(thigh,1,1,1);
-      flaps.position.set(dir*.142,0,0);
-      for(let j=0;j<3;j++){
-        const y=j*.092;
-        tailored(flaps,j===1?dark:steel,[[y,.041,.164],[y+.098,.074,.178],[y+.115,.04,.15]]);
+    bone("Knight_Head").visible=false;
+    sculptRen(r);
+  }else{
+    const coat=tailored(chest,cloth,[[-.52,.20,.14],[-.42,.208,.16],[-.29,.215,.155],[-.14,.25,.18],[.075,.313,.19],[.155,.285,.156],[.238,.125,.12]],.032);
+    coat.name='Crossed jacket';
+    tailored(chest,cord,[[.16,.21,.18],[.205,.255,.203],[.27,.21,.184],[.32,.149,.132]],.038);
+    tailored(hips,cloth,[[-.184,.337,.245],[.045,.287,.233],[.205,.227,.18],[.27,.204,.14]],.054);
+    tailored(hips,hide,[[.151,.26,.199],[.266,.243,.179]]);
+    tailored(hips,metal,[[.19,.26,.196],[.204,.26,.196]]);
+    for(const side of ['l','r']){
+      const dir=side==='l'?1:-1,arm=bone('upperarm'+side),wrist=bone('lowerarm'+side),hand=bone('hand'+side);
+      const thigh=bone('upperleg'+side),shin=bone('lowerleg'+side),foot=bone('foot'+side);
+      tailored(arm,cloth,[[-.091,.035,.035],[.006,.14,.133],[.21,.133,.128],[.298,.144,.142],[.346,.084,.084]],.06);
+      tailored(wrist,hide,[[-.064,.087,.09],[.028,.11,.105],[.28,.074,.074],[.35,.067,.068]]);
+      for(const y of [.05,.236])tailored(wrist,metal,[[y,.119-y*.15,.119-y*.15],[y+.02,.118-y*.15,.118-y*.15]]);
+      tailored(hand,dark,[[-.114,.072,.072],[.046,.091,.093],[.145,.079,.08],[.17,.01,.01]]);
+      tailored(thigh,dark,[[-.09,.106,.11],[.078,.171,.168],[.326,.144,.158],[.439,.135,.139],[.49,.077,.08]],.067);
+      tailored(shin,hide,[[-.078,.077,.081],[.009,.116,.124],[.11,.118,.115],[.35,.081,.087],[.421,.09,.09]]);
+      for(const y of [.04,.114,.304]){
+        const w=y>.25?.096:.127;
+        tailored(shin,y===.04?metal:steel,[[y,w,w],[y+.025,w,w]]);
       }
+      const boot=fit(foot,1,1,1);boot.rotation.x=-2.36;
+      tailored(boot,hide,[[-.143,.105,.19,.071],[-.08,.11,.19,.071],[-.02,.1,.156,.05],[.068,.086,.09]],.01);
+      tailored(boot,dark,[[-.16,.105,.186,.07],[-.13,.111,.198,.07]]);
+
     }
   }
   // Apply offsets after animation sampling. Restore source locals before the next
   // mixer tick, including when a clip is paused or doesn't key every joint.
-  const offsets=[[hips,0,.48,0],[head,0,.034,0]];
+  const offsets=[[hips,0,hero?.568:.48,0],[head,0,.034,0]];
   for(const s of ['l','r']){
     const sign=s==='l'?1:-1;
-    offsets.push([bone('lowerleg'+s),0,.234,0],[bone('foot'+s),0,.243,0],
-      [bone('upperleg'+s),-sign*.039,0,0],[bone('upperarm'+s),sign*.057,0,0],
+    offsets.push([bone('lowerleg'+s),0,hero?.278:.234,0],[bone('foot'+s),0,hero?.287:.243,0],
+      [bone('upperleg'+s),-sign*.039,0,0],[bone('upperarm'+s),sign*(hero?.045:.057),0,0],
       [bone('lowerarm'+s),0,.092,0],[bone('wrist'+s),0,.066,0]);
   }
   const base=offsets.map(([b])=>b.position.clone()),headScale=head.scale.clone();
@@ -89,7 +79,7 @@ function tailor(r,role){
     offsets.forEach(([b,x,y,z],i)=>{base[i].copy(b.position);b.position.set(b.position.x+x,b.position.y+y,b.position.z+z)});
     arms.forEach((b,i)=>{
       poses[i].copy(b.quaternion);
-      const angle=hero?.21*(1-r.w1)*(1-r.cbv):.48;
+      const angle=hero?.375*(1-r.w1)*(1-r.cbv):.48;
       b.quaternion.premultiply(turn.setFromAxisAngle(axis,i?angle:-angle));
     });
     headScale.copy(head.scale);head.scale.multiplyScalar(hero?.452:.51);

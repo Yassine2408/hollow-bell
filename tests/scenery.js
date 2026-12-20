@@ -1,6 +1,8 @@
 // Isolated checks after the victory assertions, in the disposable browser profile.
 () => {
   const check=(value,label)=>{if(!value)throw Error(label)};
+  const face=heroRig.obj.getObjectByName("Ren portrait");
+  check(face?.visible&&face.material.map?.isTexture&&!heroRig.obj.getObjectByName("Knight_Head").visible,"Custom portrait and hidden base head");
   for(const r of [heroRig,sumi,...craft.people.map(p=>p.rig)]){
     const head=r.obj.getObjectByName("head"),knee=r.obj.getObjectByName("lowerlegl");
     check(r.obj.getObjectByName("Crossed jacket")?.visible,"Missing tailored coat");

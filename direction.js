@@ -72,6 +72,7 @@ function specialShot(dt){
   return false;
 }
 function dress(r,boss){
+  if(!boss)return;
   const head=r.obj.getObjectByName('head'),chest=r.obj.getObjectByName('chest');
   const ink=0x151527,red=boss?0x502548:0xc51e29,gold=0xd99b46;
   const gem=new T.MeshBasicMaterial({color:boss?0x68fff4:0xffcb66});
@@ -89,10 +90,7 @@ function dress(r,boss){
   const hair=boss?0xe2d4bc:0x30293d;
   const silk=boss?M(red):lacquer(0xeb2436);
   const trim=boss?M(gold):lacquer(0xffbc55);
-  if(!boss){
-    hairKnot(head);moonArmor(r,head,chest,trim);
-    r.drape=mantle(chest);
-  }else{
+  {
   oval(head,hair,0,.81,-.06,.625,.42,.61);
   oval(head,hair,0,.52,-.24,.586,.55,.41);
   for(let i=0;i<13;i++){
@@ -128,14 +126,13 @@ function dress(r,boss){
   sheath.rotation.x=1.23;sheath.rotation.z=.16;
   part(sheath,new T.CylinderGeometry(.075,.075,.09,8),gold,0,.77,0);
   if(r.blade){
-    if(!boss&&r.tip)r.tip.position.set(.205,2.02,.018);
     const w=r.blade;
     w.geometry=new T.CylinderGeometry(.012,.063,1.62,5).translate(0,1.14,0);
     w.material=M(0xe1edff);w.children.filter(c=>c.isMesh).forEach(c=>c.visible=false);
     part(w,new T.CylinderGeometry(.05,.05,.71,7),ink,0,-.005,0);
     part(w,new T.CylinderGeometry(.17,.17,.048,12),gold,0,.34,0);
     for(let i=0;i<6;i++)part(w,new T.CylinderGeometry(.053,.053,.045,7),red,0,-.28+i*.105,0);
-    r.edge=boss?part(w,new T.BoxGeometry(.018,1.52,.018),gem,.038,1.11,.025):moonBlade(w,r.moonLight);
+    r.edge=part(w,new T.BoxGeometry(.018,1.52,.018),gem,.038,1.11,.025);
   }
   const spirits=[];
   if(boss){
