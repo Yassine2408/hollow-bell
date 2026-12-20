@@ -82,6 +82,7 @@ function makeResident(model,name,x,z,end,line,after){
     mesh(new T.CylinderGeometry(.92,.92,.049,18),M(0x572424),0,.89,0,head);
   }
   mesh(new T.PlaneGeometry(1.49,1.15).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:SOFT,color:0x120919,transparent:true,opacity:.72,depthWrite:false}),0,.023,0,rig.root,false);
+  tailor(rig,name);
   const person={rig,x,z,start:z,end,name,clock:0};
   const spot={x,z,r:.44};COL.c.push(spot);person.spot=spot;
   const it=addInter({id:name,x,z,r:2.2,label:()=>'Talk to '+name,can:()=>G.state==='play'&&P.combatT<=0,
@@ -91,11 +92,11 @@ function makeResident(model,name,x,z,end,line,after){
 }
 function villageLife(){
   const d=district(0,58,48);
-  market(d);
+  market(d);lanternWard(d);
   blossomSprays(d,[[-5.8,56,1.18,0],[6.8,58,1.06,1],[-5,45,.96,2]]);
   for(const x of [-7.25,7.7])d.put('pin',0x602b1f,x,4.56,62,.077,1.66,.077);
-  lanternLine(d,[-7.25,5.2,62],[7.7,5.2,62],12,.55,0xff5922);
-  lanternLine(d,[-7,4.12,52],[7,4.12,52],10,.51,0xff6a32);
+  lanternLine(d,[-7.25,5.2,62],[7.7,5.2,62],9,.72,0xff5922);
+  lanternLine(d,[-7,4.12,52],[7,4.12,52],7,.47,0xff6a32);
   lanternLine(d,[-3.4,5.7,46],[3.4,5.7,46],6,.62,0xee4523);
   // Paper charms and a braided cord below each lintel.
   for(const z of [46,34]){
@@ -131,7 +132,7 @@ function villageLife(){
   }
   d.rod(0x603527,[5.75,3.1,61],[5.75,3.1,65],.025);
   for(let i=0;i<4;i++){
-    const cloth=mesh(new T.PlaneGeometry(.83,1.21,4,8).translate(0,-.605,0),clothMat([0x365782,0xb4492d,0xf4cf94,0x315984][i]),5.75,3.1,61.45+i,d.group,false);
+    const cloth=mesh(new T.PlaneGeometry(.87,1.54,10,12).translate(0,-.77,0),dyersPrint(['#21445c','#8e3030','#b06532','#23465c'][i],i),5.75,3.1,61.45+i,d.group,false);
     cloth.rotation.y=-Math.PI/2;
   }
   d.finish();

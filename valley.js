@@ -133,16 +133,16 @@ function buildValley(){
     const x=rr(-6.4,6.4),z=rr(38,68),h=heightAt(x,z);
     if(Math.abs(x)<2&&rnd()<.89)continue;
     push('leaf',i%2?0xffad93:0xffced4,x,h+.023,z,.11,.02,.043,rr(0,6));
-    if(Math.abs(x)>4.75)push('leaf',i%2?0x5b743f:0x849249,x,h,z,.47,rr(.13,.48),.4);
+    if(Math.abs(x)>4.75)push('leaf',0x395541,x,h,z,.3,rr(.035,.09),.26);
   }
   for(let i=-4;i<24;i++)for(let j=-1;j<=1;j++){
-    const x=j*1.23+rr(-.09,.09),z=66-i*1.15;
+    const x=j*1.23+rr(-.033,.033),z=66-i*1.15;
     if((i===4||i===5||i===6)&&j===0)continue;
     for(let n=0;n<2;n++){
       const u=x+rr(-.48,.48),v=z+rr(-.47,.47);
       push('leaf',0x654d4c,u,heightAt(u,v)+.041,v,.17,.005,.014,rr(0,3));
     }
-    push('stone',[0x93746b,0x96796e,0xa38879,0xa28472][(i+4)%4],x,heightAt(x,z)+.004,z,rr(1.11,1.24),.07,rr(.99,1.14),rr(-.04,.04));
+    push('stone',[0x777579,0x676574,0x958281,0x77777e][(i+4)%4],x,heightAt(x,z)+.004,z,rr(1.20,1.24),.09,rr(1.135,1.16),rr(-.016,.016));
   }
   for(const [x,z,r] of [[0,22,7],[-52,12,7.5],[52,6,7],[0,-56,9]]){
     const h=surface(x,z);
@@ -183,9 +183,9 @@ function buildValley(){
     const m=mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),24,.026,4,false),new T.MeshBasicMaterial({color:0x399f9c}),0,0,0,null,false);
     m.visible=false;valley.cracks.push(m);
   }
-  const geos={tile:new T.BoxGeometry(),stone:new T.BoxGeometry(),trunk:new T.CylinderGeometry(.55,1,1,7),beam:new T.BoxGeometry(),leaf:new T.IcosahedronGeometry(1,0),rock:new T.DodecahedronGeometry(1,0),lamp:new T.BoxGeometry()};
+  const geos={tile:new T.BoxGeometry(),stone:oldSlate(),trunk:new T.CylinderGeometry(.55,1,1,7),beam:new T.BoxGeometry(),leaf:new T.IcosahedronGeometry(1,0),rock:new T.DodecahedronGeometry(1,0),lamp:new T.BoxGeometry()};
   for(const [k,b] of Object.entries(batches)){
-    const m=makeInst(geos[k],k==='lamp'?new T.MeshBasicMaterial():k==='beam'?painted('wood'):['tile','stone'].includes(k)?painted(k):M(0xffffff),b.m,k==='beam'||k==='tile',b.c);
+    const m=makeInst(geos[k],k==='lamp'?shoji():k==='beam'?painted('wood'):['tile','stone'].includes(k)?painted(k):M(0xffffff),b.m,k==='beam'||k==='tile',b.c);
     m.receiveShadow=k!=='lamp';if(k==='leaf')plotFoliage(m);
   }
   _seed=saved;

@@ -1,6 +1,12 @@
 // Isolated checks after the victory assertions, in the disposable browser profile.
 () => {
   const check=(value,label)=>{if(!value)throw Error(label)};
+  for(const r of [heroRig,sumi,...craft.people.map(p=>p.rig)]){
+    const head=r.obj.getObjectByName("head"),knee=r.obj.getObjectByName("lowerlegl");
+    check(r.obj.getObjectByName("Crossed jacket")?.visible,"Missing tailored coat");
+    for(let i=0;i<30;i++)r.tick(.016);
+    check(head.scale.y>.4&&head.scale.y<.6&&knee.position.y>.4&&knee.position.y<.55,"Retargeting drift");
+  }
   for(const [x,z] of [[-26,17],[26,14],[0,38],[-67,-25]])check(roadDistance(x,z)<0,"Missing road at "+x+","+z);
   check(roadDistance(0,-56)>8,"Road through bell arena");
   const verge=craft.districts.find(d=>d.x===0&&d.z===18).group.children.find(m=>m.isInstancedMesh&&m.geometry.type==="IcosahedronGeometry");

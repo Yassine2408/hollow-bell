@@ -166,7 +166,8 @@ function renderAtmosphere(dt){
     const m=art.shadows[n++];m.visible=true;
     const dx=surface(x+.28,z)-surface(x-.28,z),dz=surface(x,z+.28)-surface(x,z-.28);
     m.rotation.set(-Math.atan2(dz,.56),0,Math.atan2(dx,.56));
-    m.position.set(x,surface(x,z)+.048,z);m.scale.set(s*1.83,1,s*1.42);
+    const slab=z>39&&z<72&&Math.abs(x)<2;
+    m.position.set(x,surface(x,z)+(slab?.068:.048),z);m.scale.set(s*1.83,1,s*1.42);
   }
   if(G.state!=='title')contact(P.x,P.z,1);
   contact(4,57,.96);

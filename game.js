@@ -416,6 +416,11 @@ float tn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(th
   vec3 pavers=texture2D(paving,uv/5.).rgb;
   vec3 slate=mix(vec3(.45,.32,.24),vec3(.235,.28,.34),smoothstep(5.,39.,vWP.x));
   diffuseColor.rgb=mix(diffuseColor.rgb,slate*pavers*pavers,path*.96);
+  float ward=smoothstep(38.,49.,vWP.z)*(1.-smoothstep(7.,10.,abs(vWP.x)));
+  vec3 gravel=texture2D(paving,vWP.xz/2.7).rgb;
+  vec3 granite=mix(vec3(.088,.091,.135),vec3(.32,.218,.164),n3)*gravel*gravel;
+  granite=mix(granite,vec3(.058,.105,.062),smoothstep(3.9,5.7,abs(vWP.x)+n1*.65));
+  diffuseColor.rgb=mix(diffuseColor.rgb,granite,ward*.89);
   float dampness=wet*smoothstep(29.,48.,vWP.x)*smoothstep(.76,.99,vUp);
   float pool=smoothstep(.43,.61,n3+.15*(n1-.5))*dampness;
   float fresnel=pow(1.-abs(normalize(cameraPosition-vWP).y),3.);
@@ -1339,7 +1344,7 @@ class ModelRig {
     const set = (n, w, ts) => { const a = this._a(n); a.setEffectiveWeight(w * wl); a.enabled = true; if (ts) a.timeScale = ts; };
     set('Idle', wi * (1 - this.cbv), 1); set('Idle_Combat', wi * this.cbv, 1);
     set('Walking_A', ww, 0.55 + s * 1.5); set('Running_A', wr, 0.75 + s * 0.45);
-    this.mixer.update(dt);
+    this.unfit?.();this.mixer.update(dt);this.fit?.();
   }
   setFlashNow(dt) {
     this.flashT = Math.max(0, this.flashT - dt);
@@ -1435,7 +1440,7 @@ const P = {
 };
 let heroRig = null;
 function makeHero() {
-  if (MODELS.ok) return new ModelRig('knight', { height: 2.05, rim: 0xffc27a, rimK: 0.4, outline: true, hide: ['Knight_Cape','Knight_Helmet'], shield: 'Badge_Shield', weapons: [{ n: '2H_Sword', slot: 'r', tip: true }] });
+  if (MODELS.ok) {const r=new ModelRig('knight', { height: 2.05, rim: 0xffc27a, rimK: 0.4, outline: true, hide: ['Knight_Cape','Knight_Helmet'], shield: 'Badge_Shield', weapons: [{ n: '2H_Sword', slot: 'r', tip: true }] });tailor(r,"ren");return r;}
   return new Rig({ scale: 0.93, skin: 0xd9a77a, top: 0x34467c, trim: 0xd8452c, pants: 0x1c1a26, wrap: 0xcfc3a8, hair: 0x14101a, headband: 0xd8452c, sash: 0xd8452c, eye: 0x2a1810, rim: 0xffc27a, rimK: 0.5, outline: true, hero: true, headScale: 1.12, build: 1.06, bracer: 0xe8b85c });
 }
 const pBase1 = mkPose(), pTgt = mkPose(), pTmp = mkPose();
@@ -2360,6 +2365,7 @@ let sumi = null;
 function makeSumi() {
   sumi = MODELS.ok ? new ModelRig('mage', { height: 1.75, rim: 0xffc27a, rimK: 0.4, outline: true, hide: ['Spellbook', 'Spellbook_open'], weapons: [{ n: '2H_Staff', slot: 'r' }] })
     : new Rig({ scale: 0.9, skin: 0xd0a584, top: 0x6a5a70, trim: 0xa07a50, pants: 0x5a4a60, hair: 0xd8d4dc, staff: true, noLapel: true });
+  if(sumi.isModel)tailor(sumi,"elder");
   sumi.root.position.set(4, surface(4, 57), 57); addCircle(4, 57, 0.6);
 }
 function sumiLines() {
@@ -2598,10 +2604,11 @@ function renderFrame(dt) {
   u.uTime.value = G.time; u.uCA.value = POST.ca; u.uBlur.value = Math.max(POST.blur, dodgeB, ultB);
   const hpf = P.maxHp ? P.hp / P.maxHp : 1; u.uHurt.value = damp(u.uHurt.value, hpf < 0.3 && !P.dead ? (0.3 - hpf) / 0.3 : (P.dead ? 1 : 0), 5, dt);
   const cold=Math.max(cor,art.rainLevel*.72)*(1-dawn);
-  u.uExp.value=1.04+cold*.17-dawn*.08;
-  u.uSat.value=.98-.06*cold;
+  const amber=sstep(38,56,P.z)*(1-sstep(7,18,Math.abs(P.x)))*(1-dawn);
+  u.uExp.value=1.04+cold*.17-dawn*.08-.15*amber;
+  u.uSat.value=.98-.06*cold-.094*amber;
   u.uCont.value=.975;
-  u.uShadow.value.set(.88-.07*cold,.985+.06*cold,1.13+.07*cold);
+  u.uShadow.value.set(.88-.07*cold-.13*amber,.985+.06*cold+.055*amber,1.13+.07*cold+.135*amber);
   u.uHigh.value.set(1.055-.09*cold,1.0,.93+.12*cold);
   POST.bloom.strength=.24+(P.state==='ult'?.35:0)+G.flashT*.32+dawn*.13;
   try { POST.composer.render(dt); } catch (e) { console.warn('Post render failed, falling back.', e && e.message); disablePost(); renderer.render(scene, camera); return; }
@@ -2629,7 +2636,8 @@ function updateCamera(dt) {
     const want = Math.atan2(lt.x - P.x, lt.z - P.z); camYaw = dampAng(camYaw, want, 5, dt); camPitch = damp(camPitch, 0.3, 3, dt);
   }
   const tx = P.x, ty = P.y + 1.55, tz = P.z;
-  const targetRange=P.state==='ult'?1.22:(P.combatT>0||lt?1.1:.93);
+  const street=sstep(38,54,P.z)*(1-sstep(6,12,Math.abs(P.x)));
+  const targetRange=P.state==='ult'?1.22:(P.combatT>0||lt?1.1:.93-street*.14);
   cameraRange=damp(cameraRange,targetRange,targetRange>cameraRange?8:3.8,dt);
   const cp=Math.cos(camPitch),dist=camDist*cameraRange;
   // Orbit off the attack line without changing movement or parry directions.
@@ -2646,7 +2654,7 @@ function updateCamera(dt) {
   camera.position.set(safe.x+rand(-1,1)*G.shake,safe.y+rand(-1,1)*G.shake,safe.z+rand(-1,1)*G.shake);
   const focus=lt&&!lt.dead?clamp((lt.y+lt.sc*1.4-ty)*.44,-.55,1):0;
   aimHeight=damp(aimHeight,focus,7,dt);
-  const lead=(2-close)*sstep(.09,.72,clearFraction);
+  const lead=(2-close-.65*street)*sstep(.09,.72,clearFraction);
   camLook.set(tx-Math.cos(camYaw)*.25*lead+Math.sin(camYaw)*lead,
     ty+.1+aimHeight-.63*(1-lead*.5),tz+Math.sin(camYaw)*.25*lead+Math.cos(camYaw)*lead);
   camera.lookAt(camLook);
